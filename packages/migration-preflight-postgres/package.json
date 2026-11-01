@@ -1,5 +1,5 @@
 {
-  "name": "@migration-preflight/adapters-postgres",
+  "name": "@migration-preflight/postgres",
   "version": "0.2.0",
   "description": "PGlite (in-memory WASM Postgres) driver for migration-preflight: test your Postgres migrations with no Docker, no external server.",
   "keywords": [
@@ -13,14 +13,14 @@
     "drizzle",
     "data-safety"
   ],
-  "homepage": "https://github.com/arnaud-zg/migration-preflight/tree/main/packages/migration-preflight-adapters-postgres#readme",
+  "homepage": "https://github.com/arnaud-zg/migration-preflight/tree/main/packages/migration-preflight-postgres#readme",
   "bugs": {
     "url": "https://github.com/arnaud-zg/migration-preflight/issues"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/arnaud-zg/migration-preflight.git",
-    "directory": "packages/migration-preflight-adapters-postgres"
+    "directory": "packages/migration-preflight-postgres"
   },
   "license": "MIT",
   "author": "Arnaud Zheng <arnaud-zg@users.noreply.github.com>",

@@ -1,5 +1,5 @@
 {
-  "name": "@migration-preflight/adapters-sqlite",
+  "name": "@migration-preflight/sqlite",
   "version": "0.2.0",
   "description": "node:sqlite driver for migration-preflight: test your SQLite migrations with zero runtime dependencies.",
   "keywords": [
@@ -12,14 +12,14 @@
     "drizzle",
     "data-safety"
   ],
-  "homepage": "https://github.com/arnaud-zg/migration-preflight/tree/main/packages/migration-preflight-adapters-sqlite#readme",
+  "homepage": "https://github.com/arnaud-zg/migration-preflight/tree/main/packages/migration-preflight-sqlite#readme",
   "bugs": {
     "url": "https://github.com/arnaud-zg/migration-preflight/issues"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/arnaud-zg/migration-preflight.git",
-    "directory": "packages/migration-preflight-adapters-sqlite"
+    "directory": "packages/migration-preflight-sqlite"
   },
   "license": "MIT",
   "author": "Arnaud Zheng <arnaud-zg@users.noreply.github.com>",
