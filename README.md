@@ -5,12 +5,35 @@
 </p>
 
 <div align="center">
-  <b>Find migrations that break on real data when your tests run, not in production: every migration runs with data in place.</b>
-  <br/><br/>
-  <a href="https://www.npmjs.com/package/migration-preflight"><img src="https://img.shields.io/npm/v/migration-preflight.svg" alt="npm version"></a>
-  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-  <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22"></a>
+  <b>Find migrations that break on real data when your tests run, not in production.</b>
+  <br/>
+  Every migration runs with rows in place: Drizzle, Prisma or plain SQL, on SQLite or Postgres, no Docker.
 </div>
+
+---
+
+<div align="center">
+
+<!-- Badges -->
+
+<a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+<a href="https://pnpm.io/"><img src="https://img.shields.io/badge/Powered%20by-pnpm%20workspaces-F69220?logo=pnpm&logoColor=white" alt="Powered by pnpm workspaces"></a>
+<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+<a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript"></a>
+<a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22"></a>
+<img src="https://img.shields.io/badge/core-zero%20deps-brightgreen" alt="Zero runtime deps in the core">
+<br/>
+<a href="https://www.npmjs.com/package/migration-preflight"><img src="https://img.shields.io/npm/v/migration-preflight.svg?label=migration-preflight" alt="migration-preflight npm version"></a>
+<a href="https://www.npmjs.com/package/@migration-preflight/sqlite"><img src="https://img.shields.io/npm/v/@migration-preflight/sqlite.svg?label=sqlite" alt="sqlite npm version"></a>
+<a href="https://www.npmjs.com/package/@migration-preflight/postgres"><img src="https://img.shields.io/npm/v/@migration-preflight/postgres.svg?label=postgres" alt="postgres npm version"></a>
+<br/>
+<a href="https://npm-stat.com/charts.html?package=migration-preflight"><img src="https://img.shields.io/npm/dm/migration-preflight.svg?label=migration-preflight" alt="migration-preflight npm downloads"></a>
+<a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fsqlite"><img src="https://img.shields.io/npm/dm/@migration-preflight/sqlite.svg?label=sqlite" alt="sqlite npm downloads"></a>
+<a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fpostgres"><img src="https://img.shields.io/npm/dm/@migration-preflight/postgres.svg?label=postgres" alt="postgres npm downloads"></a>
+
+</div>
+
+---
 
 <p align="center">
   <img src="assets/how-it-works.svg" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI." />
@@ -35,22 +58,25 @@ error: column "name" of relation "users" contains null values
 ```
 
 That failure means the migration needs a data strategy, not a retry. Add the column as nullable,
-backfill it, then make it required:
+backfill it from the data you already have, then make it required:
 
 ```sql
 ALTER TABLE "users" ADD COLUMN "name" text;
 --> statement-breakpoint
-UPDATE "users" SET "name" = split_part("email", '@', 1) WHERE "name" IS NULL;
+UPDATE "users" SET "name" = "profiles"."display_name"
+  FROM "profiles" WHERE "profiles"."user_id" = "users"."id";
 --> statement-breakpoint
 ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
 ```
 
-The same test passes, and `getRow` shows the existing user with `name` filled in. On a large table,
-or with the old app still writing rows, split it across deploys: add the column, ship code that
-writes it and backfill, then set `NOT NULL`.
+The same test passes, and `getRow` shows the existing user with their real name. Backfill from real
+data, never a guess or an empty string. No real value yet? Keep the column nullable, and make it
+required once every row has one:
+[How-to](./docs/migration-preflight/how-to.md#fix-a-migration-blocked-by-existing-rows).
 
 Existing rows block other migrations the same way: a unique index over duplicates, a type change
-some values can't take, or a foreign key over orphan rows.
+some values can't take, or a foreign key over orphan rows. Each one, with its fix:
+[How-to § Fix a migration blocked by existing rows](./docs/migration-preflight/how-to.md#fix-a-migration-blocked-by-existing-rows).
 
 A migration that applies but leaves the data corrupted fails the same test: `getRow` compares every
 column, `hasRow` finds a missing row, and `foreignKeyViolations()` lists broken references. The

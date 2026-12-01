@@ -2,11 +2,11 @@
 
 # 📚 Documentation
 
-A migration that works on an empty database can be blocked by real rows, or leave them corrupted,
-and that shows up in production. migration-preflight replays your migration history against a real
-SQLite or Postgres database, with rows seeded in between, so the break fails a test instead, locally
-or in CI. Its four pages follow [Diátaxis](https://diataxis.fr/): pick the one that matches what you
-need right now.
+Find migrations that break on real data when your tests run, not in production.
+
+A migration that works on an empty database can be blocked by real rows, or leave them corrupted.
+migration-preflight replays your history against SQLite or Postgres with rows seeded in between, so
+the break fails a test, locally or in CI. The four pages follow [Diátaxis](https://diataxis.fr/).
 
 <p align="center">
   <img src="../assets/how-it-works.svg" width="720" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI." />
