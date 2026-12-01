@@ -1,5 +1,17 @@
 # @migration-preflight/sqlite
 
+## 0.3.4
+
+### Patch Changes
+
+- [#45](https://github.com/arnaud-zg/migration-preflight/pull/45) [`164e086`](https://github.com/arnaud-zg/migration-preflight/commit/164e08658f9d922afed3319014f4dfade65023b3) Thanks [@arnaud-zg](https://github.com/arnaud-zg)! - The README opens on what it catches when your tests run, before production: a migration blocked by
+  existing rows, or one that leaves them corrupted. npm search finds it under `data-integrity`.
+
+- [#44](https://github.com/arnaud-zg/migration-preflight/pull/44) [`d95a9f7`](https://github.com/arnaud-zg/migration-preflight/commit/d95a9f71d4a5abbd859743d89d14e01ced4cff86) Thanks [@arnaud-zg](https://github.com/arnaud-zg)! - The README shows how a preflight works in one picture: seed rows, run the next migration, check the
+  rows, for every migration.
+- Updated dependencies [[`d95a9f7`](https://github.com/arnaud-zg/migration-preflight/commit/d95a9f71d4a5abbd859743d89d14e01ced4cff86), [`70c301a`](https://github.com/arnaud-zg/migration-preflight/commit/70c301a838e77e7aea305123c8b78d237fcf2ce0), [`164e086`](https://github.com/arnaud-zg/migration-preflight/commit/164e08658f9d922afed3319014f4dfade65023b3), [`0ac065f`](https://github.com/arnaud-zg/migration-preflight/commit/0ac065fa8cc8f643e97c2e87c7eedd4b7074f135)]:
+  - migration-preflight@0.2.4
+
 ## 0.3.3
 
 ### Patch Changes
