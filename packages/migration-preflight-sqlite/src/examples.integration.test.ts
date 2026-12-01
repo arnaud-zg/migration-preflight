@@ -4,6 +4,7 @@ import { drizzleFileSource } from "migration-preflight/sources";
 import { describe, expect, it } from "vitest";
 
 import { upSqlFileSource } from "../examples/custom-source";
+import { applyWithExistingUsers } from "../examples/duplicates";
 import { firstLossyMigration } from "../examples/first-loss";
 import { replayWithSeed } from "../examples/preflight";
 import { lostSeeds } from "../examples/seeds";
@@ -74,6 +75,16 @@ describe("the examples the docs show", () => {
     const migrations = drizzleFileSource(join(examples, "drizzle-drops-users"));
 
     expect(await firstLossyMigration(migrations)).toBe("0001_rebuild_users");
+  });
+
+  it("duplicates: the Drizzle history applies with two users sharing an email", async () => {
+    await expect(applyWithExistingUsers(join(examples, "drizzle"))).resolves.toBeUndefined();
+  });
+
+  it("duplicates: drizzle-unique-email/0001_unique_email fails on two users sharing an email", async () => {
+    await expect(applyWithExistingUsers(join(examples, "drizzle-unique-email"))).rejects.toThrow(
+      "UNIQUE constraint failed: users.email",
+    );
   });
 
   it("custom-source: replays only the .up.sql files, in name order", () => {

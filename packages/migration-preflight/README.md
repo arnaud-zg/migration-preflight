@@ -5,7 +5,7 @@
 </p>
 
 <div align="center">
-  <b>Find data loss and corruption at build time, not at runtime: a test checks your data between every migration.</b>
+  <b>Find migrations that break on real data at build time, not at runtime: a test runs every migration with data in place.</b>
 </div>
 
 ---
@@ -26,32 +26,31 @@
 ---
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />
+  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A migration that fails on the rows, or loses them, is caught in CI." />
 </p>
 
-## What it catches: silent data loss in a migration
+## What it catches: migrations that break on real data
 
-This migration applies cleanly, with no error and no warning:
+This migration applies to an empty database without a problem:
 
 ```sql
-DROP TABLE users;
---> statement-breakpoint
-CREATE TABLE users (id text PRIMARY KEY, email text NOT NULL, bio text);
+CREATE UNIQUE INDEX users_email_unique ON users (email);
 ```
 
-On an empty database it passes, because there is nothing to lose. With one row seeded before it, the
-same test fails in CI, before the migration ever reaches production:
+In production, two users already share an email, and it fails mid-deploy. With those two rows seeded
+before it, as
+[examples/duplicates.ts](https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight-sqlite/examples/duplicates.ts)
+does, the test fails in CI instead:
 
 ```
- FAIL  preflight.test.ts > keeps an existing user through every later migration
-AssertionError: expected false to be true // Object.is equality
+Error: UNIQUE constraint failed: users.email
 ```
 
-A row that survives with wrong values is caught the same way: `getRow` returns the whole row, so the
-test compares every column.
-
-To name the exact migration that lost a row, check after each step:
-[How-to § Find the migration that lost a row](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md#find-the-migration-that-lost-a-row).
+The same goes for a type change some values can't take, a foreign key over orphan rows, or, on
+Postgres, a `NOT NULL` column with no default. A migration that applies but loses rows, or changes
+their values, fails the same test through `hasRow` and `getRow`: the
+[Tutorial](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/tutorial.md#5-break-the-second-migration)
+shows a lost row in 10 minutes.
 
 ## Is it for you?
 

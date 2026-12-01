@@ -64,7 +64,7 @@ const migration = (y, label, state) => {
 const arrow = (x) =>
   `<line x1="${x}" y1="385" x2="${x + 40}" y2="385" stroke="${LINE}" stroke-width="7" stroke-linecap="round" marker-end="url(#arrow)"/>`;
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="How migration-preflight works. For every migration: 1 seed rows, 2 run the migration, 3 check the rows are still there, then repeat with the next migration. A missing row is caught at the migration that broke it; if every row is there, it is safe to ship.">
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="How migration-preflight works. For every migration: 1 seed rows, 2 run the migration, 3 check the rows are still there, then repeat with the next migration. A migration that fails on the rows, or loses them, is caught at that migration; if every one applies and every row is there, it is safe to ship.">
   <style>
     @font-face { font-family: "Bricolage Grotesque"; font-weight: 200 800; src: url(data:font/woff2;base64,${font("bricolage-grotesque-latin.woff2")}) format("woff2"); }
     @font-face { font-family: "JetBrains Mono"; font-weight: 100 800; src: url(data:font/woff2;base64,${font("jetbrains-mono-latin.woff2")}) format("woff2"); }
@@ -87,7 +87,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" v
   </defs>
   <rect width="1600" height="900" fill="#f7f5f0"/>
 
-  <text x="800" y="112" text-anchor="middle" class="h1">Did your migration keep the data?</text>
+  <text x="800" y="112" text-anchor="middle" class="h1">Will your migration work on real data?</text>
   <text x="800" y="170" text-anchor="middle" class="sub">Seed rows between migrations. Check them after each one.</text>
 
   ${card(80, 1, "SEED", GREEN, row(130, 355, 340, GREEN), "Plant rows")}
@@ -105,10 +105,10 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" v
 
   <rect x="80" y="668" width="700" height="104" rx="52" fill="#fdecec" stroke="${RED}" stroke-width="3"/>
   <circle cx="142" cy="720" r="30" fill="${RED}"/>${cross(142, 720, 26, "#fff")}
-  <text x="196" y="735" class="out" style="fill:${RED}">Gone: caught at migration 2</text>
+  <text x="196" y="735" class="out" style="fill:${RED}">Breaks: caught in CI</text>
   <rect x="820" y="668" width="700" height="104" rx="52" fill="#e8f5ec" stroke="${GREEN}" stroke-width="3"/>
   <circle cx="882" cy="720" r="30" fill="${GREEN}"/>${check(882, 722, 30, "#fff")}
-  <text x="936" y="735" class="out" style="fill:${GREEN}">All there: safe to ship</text>
+  <text x="936" y="735" class="out" style="fill:${GREEN}">All good: safe to ship</text>
 
   <text x="80" y="848" class="mono foot">npm i -D migration-preflight</text>
   <text x="1520" y="848" text-anchor="end" class="foot">Drizzle · Prisma · SQL  |  Postgres · SQLite</text>

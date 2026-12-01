@@ -1,7 +1,7 @@
 {
   "name": "migration-preflight",
   "version": "0.2.3",
-  "description": "Catch data loss from database migrations at build time: seed rows, replay Drizzle, Prisma or SQL migrations, check data between each.",
+  "description": "Catch migrations that break on real data at build time: seed rows, replay Drizzle, Prisma or SQL migrations, check each one.",
   "keywords": [
     "database",
     "migration",

@@ -3,5 +3,5 @@
 "@migration-preflight/sqlite": patch
 ---
 
-The README opens on the bug it catches, a migration that applies cleanly and loses every row, and
-says who it is for. npm search now finds it under `data-loss`.
+The README opens on what it catches at build time: a migration that fails on existing rows, or loses
+them. npm search now finds it under `data-loss`.

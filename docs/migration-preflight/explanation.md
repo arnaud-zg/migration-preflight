@@ -12,9 +12,11 @@ Why the library works the way it does. How the repo is built and released:
 An empty database has nothing to lose, so a migration that drops and recreates a table applies there
 without an error. Only a row that exists before the migration shows the loss: plant one, migrate,
 then check it. The [Tutorial](./tutorial.md#5-break-the-second-migration) ends on exactly that case.
+The same blind spot hides a migration that cannot apply to existing rows at all, such as a unique
+index over duplicates: without rows it succeeds, with them it fails.
 
 <p align="center">
-  <img src="../../assets/how-it-works.svg" width="720" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />
+  <img src="../../assets/how-it-works.svg" width="720" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A migration that fails on the rows, or loses them, is caught in CI." />
 </p>
 
 Seeds go in right after the migration they are tagged with, so every row meets only the migrations
