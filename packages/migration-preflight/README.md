@@ -5,7 +5,7 @@
 </p>
 
 <div align="center">
-  <b>Test your database migrations before you ship them, not after they've already run on real data.</b>
+  <b>Find migrations that break on real data when your tests run, not in production: every migration runs with data in place.</b>
 </div>
 
 ---
@@ -25,25 +25,58 @@
 
 ---
 
-## The problem
-
-A migration can look fine and still destroy data: dropping and recreating a table, renaming a
-column, changing a type. None of that shows up against an empty local database. The same migration
-can silently wipe real rows the moment it runs against a database that actually has data in it, and
-by the time you find out, it already ran.
-
-## The idea
-
-Plant rows between migrations, run the next one, and check the rows are still there and still
-correct. That's the difference between "it didn't crash" and "my data is safe."
-
 <p align="center">
-  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />
+  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI." />
 </p>
 
-One test run replays your whole migration history with the rows in place. To name the exact
-migration that lost a row, check after each step:
-[How-to § Find the migration that lost a row](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md#find-the-migration-that-lost-a-row).
+## What it catches: migrations that break on real data
+
+One of the most common: a required column added with no default. It applies to an empty table
+without a problem:
+
+```sql
+ALTER TABLE "users" ADD COLUMN "name" text NOT NULL;
+```
+
+In production the table already has users, so the migration is blocked mid-deploy.
+migration-preflight is the test harness that finds it first: seed one user before the migration, as
+[examples/required-column.ts](https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight-postgres/examples/required-column.ts)
+does, and the test fails when your tests run, locally or in CI:
+
+```
+error: column "name" of relation "users" contains null values
+```
+
+That failure means the migration needs a data strategy, not a retry. Add the column as nullable,
+backfill it, then make it required:
+
+```sql
+ALTER TABLE "users" ADD COLUMN "name" text;
+--> statement-breakpoint
+UPDATE "users" SET "name" = split_part("email", '@', 1) WHERE "name" IS NULL;
+--> statement-breakpoint
+ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
+```
+
+The same test passes, and `getRow` shows the existing user with `name` filled in. On a large table,
+or with the old app still writing rows, split it across deploys: add the column, ship code that
+writes it and backfill, then set `NOT NULL`.
+
+Existing rows block other migrations the same way: a unique index over duplicates, a type change
+some values can't take, or a foreign key over orphan rows.
+
+A migration that applies but leaves the data corrupted fails the same test: `getRow` compares every
+column, `hasRow` finds a missing row, and `foreignKeyViolations()` lists broken references. The
+[Tutorial](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/tutorial.md#5-break-the-second-migration)
+walks through one in 10 minutes.
+
+## Is it for you?
+
+- **Use it if** you write TypeScript and run Drizzle, Prisma or plain SQL migrations on SQLite or
+  Postgres. Tests run in Vitest or Jest, with no Docker.
+- **Pick something else if** you need MySQL, rollback tests, or your exact production Postgres
+  version: see
+  [Explanation § Compared to other tools](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/explanation.md#compared-to-other-tools).
 
 ## Quick start
 
@@ -63,8 +96,9 @@ const chain = new MigrationChain(createNodeSqliteMigrationDatabase(), migrations
 await chain.applyAll();
 ```
 
-The payoff, catching a migration that silently drops data, comes from seeding a row between two
-migrations. See [Seeding between migrations](#seeding-between-migrations) below.
+The payoff, catching a migration that is blocked by existing rows or corrupts them, comes from
+seeding rows between two migrations. See [Seeding between migrations](#seeding-between-migrations)
+below.
 
 ## 📦 Packages
 

@@ -28,14 +28,14 @@
 
 The SQLite driver for
 [`migration-preflight`](https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight/README.md).
-A migration that silently drops data usually only fails once it meets real data, and by then it
-already ran. This package is what lets that test run against SQLite.
+A migration that is blocked by existing rows, or corrupts them, usually only fails once it meets
+real data, and by then it already ran. This package is what lets that test run against SQLite.
 
 Zero runtime dependencies: `node:sqlite` is a Node builtin, so testing your SQLite migrations never
 requires installing or configuring anything else.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />
+  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI." />
 </p>
 
 ## Install

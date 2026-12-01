@@ -5,64 +5,57 @@
 </p>
 
 <div align="center">
-  <b>Test your database migrations before you ship them, not after they've already run on real data.</b>
+  <b>Find migrations that break on real data when your tests run, not in production: every migration runs with data in place.</b>
+  <br/><br/>
+  <a href="https://www.npmjs.com/package/migration-preflight"><img src="https://img.shields.io/npm/v/migration-preflight.svg" alt="npm version"></a>
+  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+  <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22"></a>
 </div>
-
----
-
-<div align="center">
-
-<!-- Badges -->
-
-<a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-<a href="https://pnpm.io/"><img src="https://img.shields.io/badge/Powered%20by-pnpm%20workspaces-F69220?logo=pnpm&logoColor=white" alt="Powered by pnpm workspaces"></a>
-<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
-<a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript"></a>
-<a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22"></a>
-<img src="https://img.shields.io/badge/core-zero%20deps-brightgreen" alt="Zero runtime deps in the core">
-<br/>
-<a href="https://www.npmjs.com/package/migration-preflight"><img src="https://img.shields.io/npm/v/migration-preflight.svg?label=migration-preflight" alt="migration-preflight npm version"></a>
-<a href="https://www.npmjs.com/package/@migration-preflight/sqlite"><img src="https://img.shields.io/npm/v/@migration-preflight/sqlite.svg?label=sqlite" alt="sqlite npm version"></a>
-<a href="https://www.npmjs.com/package/@migration-preflight/postgres"><img src="https://img.shields.io/npm/v/@migration-preflight/postgres.svg?label=postgres" alt="postgres npm version"></a>
-<br/>
-<a href="https://npm-stat.com/charts.html?package=migration-preflight"><img src="https://img.shields.io/npm/dm/migration-preflight.svg?label=migration-preflight" alt="migration-preflight npm downloads"></a>
-<a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fsqlite"><img src="https://img.shields.io/npm/dm/@migration-preflight/sqlite.svg?label=sqlite" alt="sqlite npm downloads"></a>
-<a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fpostgres"><img src="https://img.shields.io/npm/dm/@migration-preflight/postgres.svg?label=postgres" alt="postgres npm downloads"></a>
-
-</div>
-
----
-
-## ✨ What is migration-preflight?
-
-migration-preflight is a database-agnostic testing library that helps you:
-
-- 🌱 **Seed rows between any two migrations**, then prove they survive every later one, unchanged
-- 🔴 **Catch silent data loss** before it ships, not after it already ran on real data
-- 🔌 **Test any migration tool**: Drizzle, Prisma, or plain SQL files, no custom reader needed
-- 🐘🪶 **Run against real Postgres or SQLite**, no Docker, no external server
-- 🧩 **Zero config**: point it at your migrations folder and replay
-
-> No mocks, no fixtures to maintain. Just your real migration history, replayed against real data.
-
-## 🐛 The problem
-
-A migration can drop and recreate a table, or rename a column by dropping the old one. It applies
-cleanly, no error, and still destroys every row that was in it. An empty local database never
-catches that: there's nothing in it to lose.
-
-## 🌱 The idea
-
-Plant rows between migrations, run the next one, and check the rows survived. That's the difference
-between "it didn't crash" and "my data is safe."
 
 <p align="center">
-  <img src="assets/how-it-works.svg" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />
+  <img src="assets/how-it-works.svg" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI." />
 </p>
 
-Seed after any migration you like, and check after the whole replay, or after each step to name the
-exact migration that lost a row:
-[How-to § Find the migration that lost a row](./docs/migration-preflight/how-to.md#find-the-migration-that-lost-a-row).
+## 🔴 What it catches: migrations that break on real data
+
+One of the most common: a required column added with no default. It applies to an empty table
+without a problem:
+
+```sql
+ALTER TABLE "users" ADD COLUMN "name" text NOT NULL;
+```
+
+In production the table already has users, so the migration is blocked mid-deploy.
+migration-preflight is the test harness that finds it first: seed one user before the migration, as
+[examples/required-column.ts](./packages/migration-preflight-postgres/examples/required-column.ts)
+does, and the test fails when your tests run, locally or in CI:
+
+```
+error: column "name" of relation "users" contains null values
+```
+
+That failure means the migration needs a data strategy, not a retry. Add the column as nullable,
+backfill it, then make it required:
+
+```sql
+ALTER TABLE "users" ADD COLUMN "name" text;
+--> statement-breakpoint
+UPDATE "users" SET "name" = split_part("email", '@', 1) WHERE "name" IS NULL;
+--> statement-breakpoint
+ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
+```
+
+The same test passes, and `getRow` shows the existing user with `name` filled in. On a large table,
+or with the old app still writing rows, split it across deploys: add the column, ship code that
+writes it and backfill, then set `NOT NULL`.
+
+Existing rows block other migrations the same way: a unique index over duplicates, a type change
+some values can't take, or a foreign key over orphan rows.
+
+A migration that applies but leaves the data corrupted fails the same test: `getRow` compares every
+column, `hasRow` finds a missing row, and `foreignKeyViolations()` lists broken references. The
+[Tutorial](./docs/migration-preflight/tutorial.md#5-break-the-second-migration) walks through one in
+10 minutes.
 
 ## ⚡ Quick start
 
@@ -93,11 +86,9 @@ await chain.applyAll((migration) => seedsByTag.get(migration.tag) ?? []);
 await chain.hasRow("users", "u1"); // true, the row survived the whole history
 ```
 
-See the [Tutorial](./docs/migration-preflight/tutorial.md) to walk through this step by step, or
-[How-to § Seed a row between migrations](./docs/migration-preflight/how-to.md#seed-many-rows-and-check-each-one)
-for the full recipe. Seeding more rows is another `seedsByTag` entry, not a rewritten callback.
-
-## 📦 Packages
+The [Tutorial](./docs/migration-preflight/tutorial.md) walks through it step by step. To name the
+exact migration that lost a row, see
+[How-to § Find the migration that lost a row](./docs/migration-preflight/how-to.md#find-the-migration-that-lost-a-row).
 
 | Package                                                                              | What it's for                 |
 | ------------------------------------------------------------------------------------ | ----------------------------- |
@@ -105,31 +96,19 @@ for the full recipe. Seeding more rows is another `seedsByTag` entry, not a rewr
 | [`@migration-preflight/sqlite`](./packages/migration-preflight-sqlite/README.md)     | SQLite driver (`node:sqlite`) |
 | [`@migration-preflight/postgres`](./packages/migration-preflight-postgres/README.md) | Postgres driver (PGlite)      |
 
-No database driver or ORM dependency in the core. Add only the adapter you actually test against.
-Ships with Drizzle, Prisma, and plain-SQL-file sources; anything else plugs in through a custom
-`MigrationSource`, see
-[How-to § Add a custom `MigrationSource`](./docs/migration-preflight/how-to.md#read-another-migration-format).
+## 🧭 Is it for you?
+
+- **Use it if** you write TypeScript and run Drizzle, Prisma or plain SQL migrations on SQLite or
+  Postgres. Tests run in Vitest or Jest, with no Docker.
+- **Pick something else if** you need MySQL, rollback tests, or your exact production Postgres
+  version: see
+  [Explanation § Compared to other tools](./docs/migration-preflight/explanation.md#compared-to-other-tools).
 
 ## 📚 Documentation
 
-- 🚀 **[Tutorial](./docs/migration-preflight/tutorial.md)**: seed a row, run a migration, prove it
-  survives.
-- 🛠️ **[How-to guides](./docs/migration-preflight/how-to.md)**: task recipes.
-- 📖 **[Reference](./docs/migration-preflight/reference.md)**: every export and signature.
-- 💡 **[Explanation](./docs/migration-preflight/explanation.md)**: design rationale.
+[🚀 Tutorial](./docs/migration-preflight/tutorial.md) ·
+[🛠️ How-to](./docs/migration-preflight/how-to.md) ·
+[📖 Reference](./docs/migration-preflight/reference.md) ·
+[💡 Explanation](./docs/migration-preflight/explanation.md) · [📚 All docs](./docs/README.md)
 
-Every page, and which package you need: [📚 Docs](./docs/README.md).
-
-## 🤝 Contributing
-
-```sh
-pnpm install
-pnpm verify
-```
-
-See [CONTRIBUTING.md](./CONTRIBUTING.md) to report an issue or open a pull request, and
-[How-to § Release a new version](./docs/contributing/how-to.md#release-a-new-version) to ship one.
-
-## License
-
-MIT
+[Contributing](./CONTRIBUTING.md) · MIT
