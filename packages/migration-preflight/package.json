@@ -1,7 +1,7 @@
 {
   "name": "migration-preflight",
   "version": "0.2.3",
-  "description": "Test database migrations before you ship them: plant a row, run the migration, verify it survives.",
+  "description": "Catch migrations that break on real data in your tests, not in production: seed rows, replay Drizzle, Prisma or SQL migrations, check each one.",
   "keywords": [
     "database",
     "migration",
@@ -9,7 +9,7 @@
     "sql",
     "drizzle",
     "prisma",
-    "data-safety"
+    "data-integrity"
   ],
   "homepage": "https://github.com/arnaud-zg/migration-preflight/tree/main/packages/migration-preflight#readme",
   "bugs": {
