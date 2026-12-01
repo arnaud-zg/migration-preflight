@@ -34,11 +34,9 @@ already ran. This package is what lets that test run against SQLite.
 Zero runtime dependencies: `node:sqlite` is a Node builtin, so testing your SQLite migrations never
 requires installing or configuring anything else.
 
-```mermaid
-flowchart LR
-    Core["migration-preflight<br/>(replay engine)"] --> Sqlite["@migration-preflight/sqlite<br/>(node:sqlite)"]
-    Sqlite --> Test["Your migrations,<br/>tested with real data"]
-```
+<p align="center">
+  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />
+</p>
 
 ## Install
 

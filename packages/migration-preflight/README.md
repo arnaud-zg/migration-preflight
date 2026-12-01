@@ -34,19 +34,16 @@ by the time you find out, it already ran.
 
 ## The idea
 
-Plant a row before the migration, run it, and check the row is still there and still correct after.
-That's the difference between "it didn't crash" and "my data is safe."
+Plant rows between migrations, run the next one, and check the rows are still there and still
+correct. That's the difference between "it didn't crash" and "my data is safe."
 
-```mermaid
-flowchart LR
-    M1[Migration 1] --> S["🌱 seed a row"] --> M2[Migration 2] --> M3[...] --> MN[Migration N]
-    MN --> Check{Row still there?<br/>Foreign keys still valid?}
-    Check -->|No| Bug[🔴 caught here, before it ships]
-    Check -->|Yes| Safe[✅ safe to ship]
-```
+<p align="center">
+  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />
+</p>
 
-One test run replays your entire migration history and tells you exactly which step, if any, would
-have broken something.
+One test run replays your whole migration history with the rows in place. To name the exact
+migration that lost a row, check after each step:
+[How-to § Find the migration that lost a row](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md#find-the-migration-that-lost-a-row).
 
 ## Quick start
 

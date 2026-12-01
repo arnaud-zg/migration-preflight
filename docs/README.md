@@ -7,6 +7,10 @@ rows seeded in between, so a migration that silently drops data fails a test ins
 Its four pages follow [Diátaxis](https://diataxis.fr/): pick the one that matches what you need
 right now.
 
+<p align="center">
+  <img src="../assets/how-it-works.svg" width="720" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />
+</p>
+
 | You want to...                          | Open                                                   |
 | --------------------------------------- | ------------------------------------------------------ |
 | Get it working for the first time       | 🚀 [Tutorial](./migration-preflight/tutorial.md)       |

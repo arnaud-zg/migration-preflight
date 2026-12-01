@@ -111,3 +111,4 @@ The migration applied without an error, and the row is gone. An empty database w
   [How-to](./how-to.md#read-prisma-or-plain-sql-migrations).
 - Test against Postgres: [How-to](./how-to.md#test-against-postgres).
 - Seed many rows and check each one: [How-to](./how-to.md#seed-many-rows-and-check-each-one).
+- Name the migration that lost a row: [How-to](./how-to.md#find-the-migration-that-lost-a-row).
