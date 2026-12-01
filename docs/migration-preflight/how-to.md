@@ -10,6 +10,7 @@ example they link runs in this repo's tests.
 - [Read Prisma or plain SQL migrations](#read-prisma-or-plain-sql-migrations)
 - [Test against Postgres](#test-against-postgres)
 - [Seed many rows and check each one](#seed-many-rows-and-check-each-one)
+- [Find the migration that lost a row](#find-the-migration-that-lost-a-row)
 - [Check a row's values, or a key not named `id`](#check-a-rows-values-or-a-key-not-named-id)
 - [Check that every migration applies](#check-that-every-migration-applies)
 - [Load a Postgres extension](#load-a-postgres-extension)
@@ -102,6 +103,22 @@ for (const seed of [...SEEDS_BY_TAG.values()].flat()) {
 
 A seed whose tag is not in the history is never inserted, so it fails the check: a typo in a tag
 cannot pass silently.
+
+## Find the migration that lost a row
+
+Replay one more migration at a time, each on a fresh database, and check the seeds planted so far,
+as [examples/first-loss.ts](../../packages/migration-preflight-sqlite/examples/first-loss.ts) does:
+
+```ts
+for (const migration of chain.ordered()) {
+  const step = new MigrationChain(createNodeSqliteMigrationDatabase(), migrations);
+  await step.applyThrough(migration.idx, (applied) => SEEDS_BY_TAG.get(applied.tag) ?? []);
+  // check every seed tagged with this migration or an earlier one
+}
+```
+
+The first step where a seed is missing names the migration that lost it. Each step needs its own
+database because `applyThrough` always starts from the first migration.
 
 ## Check a row's values, or a key not named `id`
 

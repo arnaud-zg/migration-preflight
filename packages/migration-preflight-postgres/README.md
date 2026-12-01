@@ -34,11 +34,9 @@ then it already ran. This package is what lets that test run against Postgres.
 Backed by [PGlite](https://pglite.dev), an in-memory WASM Postgres. No Docker, no external server,
 no network. It boots in milliseconds.
 
-```mermaid
-flowchart LR
-    Core["migration-preflight<br/>(replay engine)"] --> Pg["@migration-preflight/postgres<br/>(PGlite)"]
-    Pg --> Test["Your migrations,<br/>tested with real data"]
-```
+<p align="center">
+  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />
+</p>
 
 ## Install
 
