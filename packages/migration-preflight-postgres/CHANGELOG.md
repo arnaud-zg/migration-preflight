@@ -1,5 +1,24 @@
 # @migration-preflight/postgres
 
+## 0.4.0
+
+### Minor Changes
+
+- [#51](https://github.com/arnaud-zg/migration-preflight/pull/51) [`6fbc06f`](https://github.com/arnaud-zg/migration-preflight/commit/6fbc06fc7eb89114bcbf7b8187b3bcfea3cdddb6) Thanks [@arnaud-zg](https://github.com/arnaud-zg)! - **Breaking:** each adapter has one name. Replace `createNodeSqliteMigrationDatabase` with `sqlite`
+  and `createPgliteMigrationDatabase` with `postgres`; they take the same arguments.
+  
+  Test your migrations with one call:
+  `preflight({ database: sqlite(), migrations: fromFolder("drizzle"), seeds })` replays the history,
+  inserts your seed rows as plain objects, and checks each one survives every later migration. A
+  failure names the migration at fault: the statement the database refused, the migration that deleted
+  a row, a typo in a seed tag, or a broken foreign key. `fromFolder` detects Drizzle, Prisma or plain
+  SQL folders, and `MigrationChain` errors now name the failing migration and statement too.
+
+### Patch Changes
+
+- Updated dependencies [[`6fbc06f`](https://github.com/arnaud-zg/migration-preflight/commit/6fbc06fc7eb89114bcbf7b8187b3bcfea3cdddb6)]:
+  - migration-preflight@0.4.0
+
 ## 0.3.5
 
 ### Patch Changes

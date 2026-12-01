@@ -1,6 +1,6 @@
 {
   "name": "migration-preflight",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "description": "Catch migrations that break on real data in your tests, not in production: seed rows, replay Drizzle, Prisma or SQL migrations, check each one.",
   "keywords": [
     "database",
