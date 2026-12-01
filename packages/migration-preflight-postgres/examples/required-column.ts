@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { SqlRow, SqlStatement } from "migration-preflight";
 import { PGlite } from "@electric-sql/pglite";
-import { createPgliteMigrationDatabase } from "@migration-preflight/postgres";
+import { postgres } from "@migration-preflight/postgres";
 import { MigrationChain, renderInsert } from "migration-preflight";
 import { drizzleFileSource } from "migration-preflight/sources";
 
@@ -38,10 +38,7 @@ const replay = async (
 ): Promise<SqlRow | undefined> => {
   const client = new PGlite();
   try {
-    const chain = new MigrationChain(
-      createPgliteMigrationDatabase(client),
-      drizzleFileSource(folder),
-    );
+    const chain = new MigrationChain(postgres(client), drizzleFileSource(folder));
     await chain.applyAll((migration) => seeds.get(migration.tag) ?? []);
     return await chain.getRow("users", "u1");
   } finally {

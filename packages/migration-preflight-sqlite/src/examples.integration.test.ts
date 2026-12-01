@@ -7,7 +7,7 @@ import { replayWithSeed } from "../examples/preflight";
 import { applyAddRequiredColumn, applyBackfilledColumn } from "../examples/required-column";
 import { applyWithDrizzle } from "../examples/smoke";
 import { fromDrizzle, fromPrisma, fromSqlFiles } from "../examples/sources";
-import { createNodeSqliteMigrationDatabase } from "./index";
+import { sqlite } from "./index";
 
 // The docs link these files, so each one runs here as a project would run it.
 const examples = join(import.meta.dirname, "..", "examples");
@@ -43,7 +43,7 @@ describe("the examples the docs show", () => {
   });
 
   it("sources: sql/0001_add_users_bio, split with a breakpoint, runs both its statements", async () => {
-    const database = createNodeSqliteMigrationDatabase();
+    const database = sqlite();
 
     await new MigrationChain(database, fromSqlFiles()).applyAll();
 

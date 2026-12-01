@@ -1,5 +1,5 @@
 import type { SqlStatement } from "migration-preflight";
-import { createNodeSqliteMigrationDatabase } from "@migration-preflight/sqlite";
+import { sqlite } from "@migration-preflight/sqlite";
 import { MigrationChain, renderInsert } from "migration-preflight";
 import { drizzleFileSource } from "migration-preflight/sources";
 
@@ -13,10 +13,7 @@ const seedsByTag = new Map<string, readonly SqlStatement[]>([
 
 /** Replays a Drizzle `out/` folder on SQLite, with the seed in place, ready for assertions. */
 export const replayWithSeed = async (migrationsFolder: string): Promise<MigrationChain> => {
-  const chain = new MigrationChain(
-    createNodeSqliteMigrationDatabase(),
-    drizzleFileSource(migrationsFolder),
-  );
+  const chain = new MigrationChain(sqlite(), drizzleFileSource(migrationsFolder));
   await chain.applyAll((migration) => seedsByTag.get(migration.tag) ?? []);
   return chain;
 };

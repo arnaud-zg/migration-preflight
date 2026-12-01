@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { SqlRow, SqlStatement } from "migration-preflight";
-import { createNodeSqliteMigrationDatabase } from "@migration-preflight/sqlite";
+import { sqlite } from "@migration-preflight/sqlite";
 import { MigrationChain, renderInsert } from "migration-preflight";
 import { drizzleFileSource } from "migration-preflight/sources";
 
@@ -36,7 +36,7 @@ const replay = async (
   folder: string,
   seeds: ReadonlyMap<string, readonly SqlStatement[]>,
 ): Promise<SqlRow | undefined> => {
-  const chain = new MigrationChain(createNodeSqliteMigrationDatabase(), drizzleFileSource(folder));
+  const chain = new MigrationChain(sqlite(), drizzleFileSource(folder));
   await chain.applyAll((migration) => seeds.get(migration.tag) ?? []);
   return await chain.getRow("users", "u1");
 };

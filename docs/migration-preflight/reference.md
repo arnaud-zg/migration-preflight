@@ -151,12 +151,9 @@ Any other migration tool isn't a bundled export: write your own `MigrationSource
 
 ## `@migration-preflight/sqlite` API
 
-`sqlite` and `createNodeSqliteMigrationDatabase` are the same function.
-
 | Export                                                         | From        |
 | -------------------------------------------------------------- | ----------- |
 | `sqlite(): MigrationDatabase`                                  | `.`         |
-| `createNodeSqliteMigrationDatabase(): MigrationDatabase`       | `.`         |
 | `runDrizzleBetterSqliteMigrations({ migrationsFolder }): void` | `./drizzle` |
 
 `dialect.placeholder` renders SQLite's `?`. `foreignKeyViolations()` runs
@@ -164,12 +161,9 @@ Any other migration tool isn't a bundled export: write your own `MigrationSource
 
 ## `@migration-preflight/postgres` API
 
-`postgres` and `createPgliteMigrationDatabase` are the same function.
-
 | Export                                                                     | From        |
 | -------------------------------------------------------------------------- | ----------- |
 | `postgres(client?: PGlite): MigrationDatabase`                             | `.`         |
-| `createPgliteMigrationDatabase(client?: PGlite): MigrationDatabase`        | `.`         |
 | `runDrizzlePgliteMigrations({ migrationsFolder, client? }): Promise<void>` | `./drizzle` |
 
 `dialect.placeholder` renders Postgres's `$1`, `$2`, etc. `foreignKeyViolations()` always returns

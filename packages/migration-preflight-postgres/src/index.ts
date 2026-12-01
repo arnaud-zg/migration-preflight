@@ -1,2 +1,1 @@
-export { createPgliteMigrationDatabase } from "./pgliteMigrationDatabase.adapter";
-export { createPgliteMigrationDatabase as postgres } from "./pgliteMigrationDatabase.adapter";
+export { postgres } from "./pgliteMigrationDatabase.adapter";

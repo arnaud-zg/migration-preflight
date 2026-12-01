@@ -130,24 +130,66 @@ const selectOf = (database: MigrationDatabase, row: Planted): SqlStatement => ({
   params: [row.key],
 });
 
-type Reading = { readonly found: boolean } | { readonly unreadable: string };
+/** Keys per query, under every driver's bound-parameter limit. */
+const KEYS_PER_QUERY = 500;
+
+type TableReading = { readonly present: ReadonlySet<string> } | { readonly unreadable: string };
+
+/** Seeded rows by table, each table in the order its first row was seeded. */
+const byTable = (planted: readonly Planted[]): Map<string, Planted[]> => {
+  const tables = new Map<string, Planted[]>();
+  for (const row of planted) {
+    const rows = tables.get(row.table);
+    if (rows === undefined) tables.set(row.table, [row]);
+    else rows.push(row);
+  }
+  return tables;
+};
 
 /**
- * Looks a seeded row up inside the replay's transaction. A table that is gone or renamed makes the
- * query fail; a savepoint keeps that failure from aborting the transaction on Postgres.
+ * Which of a table's seeded keys are still there: one query per {@link KEYS_PER_QUERY} keys, inside
+ * the replay's transaction. A table that is gone or renamed makes the query fail; a savepoint keeps
+ * that failure from aborting the transaction on Postgres.
  */
-const read = async (database: MigrationDatabase, row: Planted): Promise<Reading> => {
-  const { sql, params } = selectOf(database, row);
+const readTable = async (
+  database: MigrationDatabase,
+  rows: readonly Planted[],
+): Promise<TableReading> => {
+  const [first] = rows;
+  if (first === undefined) return { present: new Set() };
+  const column = quoteIdentifier(first.keyColumn);
   await database.run(`SAVEPOINT ${CHECKPOINT}`);
   try {
-    const rows = await database.query(sql, params);
+    const present = new Set<string>();
+    for (let start = 0; start < rows.length; start += KEYS_PER_QUERY) {
+      const keys = rows.slice(start, start + KEYS_PER_QUERY).map((row) => row.key);
+      const placeholders = keys.map((_, index) => database.dialect.placeholder(index)).join(", ");
+      const found = await database.query(
+        `SELECT ${column} AS preflight_key FROM ${quoteIdentifier(first.table)}` +
+          ` WHERE ${column} IN (${placeholders})`,
+        keys,
+      );
+      for (const row of found) present.add(String(row.preflight_key));
+    }
     await database.run(`RELEASE SAVEPOINT ${CHECKPOINT}`);
-    return { found: rows.length > 0 };
+    return { present };
   } catch (error) {
     await database.run(`ROLLBACK TO SAVEPOINT ${CHECKPOINT}`);
     await database.run(`RELEASE SAVEPOINT ${CHECKPOINT}`);
     return { unreadable: messageOf(error) };
   }
+};
+
+/** Every seeded table read once, in the order its first row was seeded. */
+const readAll = async (
+  database: MigrationDatabase,
+  planted: readonly Planted[],
+): Promise<Map<string, { rows: Planted[]; reading: TableReading }>> => {
+  const readings = new Map<string, { rows: Planted[]; reading: TableReading }>();
+  for (const [table, rows] of byTable(planted)) {
+    readings.set(table, { rows, reading: await readTable(database, rows) });
+  }
+  return readings;
 };
 
 const inPlace = (planted: readonly Planted[]): string => {
@@ -190,9 +232,10 @@ const checkAfter = async (
   migration: Migration,
   planted: readonly Planted[],
 ): Promise<void> => {
+  const readings = await readAll(database, planted);
   for (const row of planted) {
-    const reading = await read(database, row);
-    if ("found" in reading && !reading.found) {
+    const reading = readings.get(row.table)?.reading;
+    if (reading !== undefined && "present" in reading && !reading.present.has(String(row.key))) {
       throw new PreflightError(
         `${label(row)}, seeded after ${row.tag}, is gone after ${migration.tag}`,
       );
@@ -213,23 +256,14 @@ const checkAtEnd = async (
   database: MigrationDatabase,
   planted: readonly Planted[],
 ): Promise<void> => {
-  const unreadable = new Map<string, { reason: string; rows: Planted[] }>();
-  for (const row of planted) {
-    const reading = await read(database, row);
+  for (const [table, { rows, reading }] of await readAll(database, planted)) {
     if ("unreadable" in reading) {
-      const entry = unreadable.get(row.table) ?? { reason: reading.unreadable, rows: [] };
-      entry.rows.push(row);
-      unreadable.set(row.table, entry);
+      throw new PreflightError(
+        `table "${table}" can't be read after the last migration (${reading.unreadable}),` +
+          ` so its seeded rows are lost: ${rows.map((row) => String(row.key)).join(", ")}.` +
+          ` If it was renamed, seed the new name after the rename instead.`,
+      );
     }
-  }
-  const [first] = unreadable;
-  if (first !== undefined) {
-    const [table, { reason, rows }] = first;
-    throw new PreflightError(
-      `table "${table}" can't be read after the last migration (${reason}),` +
-        ` so its seeded rows are lost: ${rows.map((row) => String(row.key)).join(", ")}.` +
-        ` If it was renamed, seed the new name after the rename instead.`,
-    );
   }
   const violations = await database.foreignKeyViolations();
   if (violations.length > 0) {
