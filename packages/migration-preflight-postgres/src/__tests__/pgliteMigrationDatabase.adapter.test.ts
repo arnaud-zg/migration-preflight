@@ -1,13 +1,13 @@
 import { MigrationChain } from "migration-preflight";
 import { describe, expect, it } from "vitest";
 
-import { createPgliteMigrationDatabase } from "../pgliteMigrationDatabase.adapter";
+import { postgres } from "../pgliteMigrationDatabase.adapter";
 import { resetSchema, sharedClient } from "./pgliteTestClient";
 
 describe("pgliteMigrationDatabase adapter", () => {
   it("accepts a caller-supplied client (e.g. one with extensions loaded)", async () => {
     await resetSchema();
-    const db = createPgliteMigrationDatabase(sharedClient);
+    const db = postgres(sharedClient);
 
     await db.run("CREATE TABLE t (id text)");
     await db.run("CREATE EXTENSION IF NOT EXISTS pg_trgm"); // would throw if not preloaded
@@ -16,7 +16,7 @@ describe("pgliteMigrationDatabase adapter", () => {
 
   it("runs statements and queries rows", async () => {
     await resetSchema();
-    const db = createPgliteMigrationDatabase(sharedClient);
+    const db = postgres(sharedClient);
     await db.run("CREATE TABLE t (id text)");
     await db.run("INSERT INTO t (id) VALUES ('x')");
     expect(await db.query("SELECT id FROM t WHERE id = $1", ["x"])).toEqual([{ id: "x" }]);
@@ -24,7 +24,7 @@ describe("pgliteMigrationDatabase adapter", () => {
 
   it("rolls back the transaction when work throws", async () => {
     await resetSchema();
-    const db = createPgliteMigrationDatabase(sharedClient);
+    const db = postgres(sharedClient);
     await db.run("CREATE TABLE t (id text)");
 
     await expect(
@@ -39,7 +39,7 @@ describe("pgliteMigrationDatabase adapter", () => {
 
   it("enforces foreign keys immediately, unlike SQLite's deferred check", async () => {
     await resetSchema();
-    const db = createPgliteMigrationDatabase(sharedClient);
+    const db = postgres(sharedClient);
     await db.run("CREATE TABLE parent (id text PRIMARY KEY)");
     await db.run("CREATE TABLE child (id text, parent_id text REFERENCES parent(id))");
 
@@ -53,14 +53,14 @@ describe("pgliteMigrationDatabase adapter", () => {
   });
 
   it("renders the postgres '$n' placeholder", () => {
-    const db = createPgliteMigrationDatabase(sharedClient);
+    const db = postgres(sharedClient);
     expect(db.dialect.placeholder(0)).toBe("$1");
     expect(db.dialect.placeholder(3)).toBe("$4");
   });
 
   it("drives a MigrationChain: applies migrations and interleaves seeds", async () => {
     await resetSchema();
-    const db = createPgliteMigrationDatabase(sharedClient);
+    const db = postgres(sharedClient);
     const chain = new MigrationChain(db, [
       { idx: 0, tag: "0000_create_parent", sql: "CREATE TABLE parent (id text PRIMARY KEY);" },
       {

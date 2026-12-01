@@ -37,37 +37,29 @@ out/
 
 ## 3. Write the test
 
-Save this as `preflight.test.ts`. The replay part is
-[examples/preflight.ts](../../packages/migration-preflight-sqlite/examples/preflight.ts), which this
-repo's tests run.
+Save this as `preflight.test.ts`. It is the first test of
+[examples/migrations.integration.test.ts](../../packages/migration-preflight-sqlite/examples/migrations.integration.test.ts),
+which this repo's tests run.
 
 ```ts
-import { join } from "node:path";
-import type { SqlStatement } from "migration-preflight";
-import { createNodeSqliteMigrationDatabase } from "@migration-preflight/sqlite";
-import { MigrationChain, renderInsert } from "migration-preflight";
-import { drizzleFileSource } from "migration-preflight/sources";
+import { sqlite } from "@migration-preflight/sqlite";
+import { preflight } from "migration-preflight";
+import { fromFolder } from "migration-preflight/sources";
 import { expect, it } from "vitest";
 
-const migrations = drizzleFileSource(join(import.meta.dirname, "out"));
-
-const seedsByTag = new Map<string, readonly SqlStatement[]>([
-  [
-    "0000_create_users",
-    [{ sql: renderInsert("users", { id: "u1", email: "a@b.com" }), params: [] }],
-  ],
-]);
-
 it("keeps an existing user through every later migration", async () => {
-  const chain = new MigrationChain(createNodeSqliteMigrationDatabase(), migrations);
+  const run = await preflight({
+    database: sqlite(),
+    migrations: fromFolder("out"),
+    seeds: { "0000_create_users": { users: [{ id: "u1", email: "a@b.com" }] } },
+  });
 
-  await chain.applyAll((migration) => seedsByTag.get(migration.tag) ?? []);
-
-  expect(await chain.hasRow("users", "u1")).toBe(true);
+  expect(await run.getRow("users", "u1")).toEqual({ id: "u1", email: "a@b.com", bio: null });
 });
 ```
 
-`applyAll` runs every migration in order and, right after `0000_create_users`, inserts the `u1` row.
+`preflight` runs every migration in order, inserts `u1` right after `0000_create_users`, and checks
+after each later migration that `u1` is still there. `getRow` then reads it back, `bio` included.
 
 ## 4. Run it
 
@@ -100,17 +92,19 @@ Run `npx vitest run` again. You should see:
 
 ```
  FAIL  preflight.test.ts > keeps an existing user through every later migration
-AssertionError: expected false to be true // Object.is equality
+PreflightError: users#u1, seeded after 0000_create_users, is gone after 0001_add_users_bio
 ```
 
-The migration applied without an error, and the row is gone. An empty database would never show it.
+The migration applied without an error, and the row is gone. The test names the row and the
+migration that lost it. An empty database would never show it.
 
 ## Next
 
 - Read a Prisma or plain SQL folder instead:
   [How-to](./how-to.md#read-prisma-or-plain-sql-migrations).
 - Test against Postgres: [How-to](./how-to.md#test-against-postgres).
-- Seed many rows and check each one: [How-to](./how-to.md#seed-many-rows-and-check-each-one).
+- Seed many rows: [How-to](./how-to.md#seed-many-rows).
 - Fix a migration that existing rows block:
   [How-to](./how-to.md#fix-a-migration-blocked-by-existing-rows).
-- Name the migration that lost a row: [How-to](./how-to.md#find-the-migration-that-lost-a-row).
+- Test a fuller history, with related tables and a backfill:
+  [How-to](./how-to.md#test-a-fuller-history).
