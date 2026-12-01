@@ -41,24 +41,23 @@
 
 ## 🔴 What it catches: migrations that break on real data
 
-One of the most common: a required column added with no default. It applies to an empty table
-without a problem:
+A required column with no default applies to an empty table, then is blocked in production by the
+users already there:
 
 ```sql
 ALTER TABLE "users" ADD COLUMN "name" text NOT NULL;
 ```
 
-In production the table already has users, so the migration is blocked mid-deploy.
-migration-preflight is the test harness that finds it first: seed one user before the migration, as
-[examples/required-column.ts](./packages/migration-preflight-postgres/examples/required-column.ts)
-does, and the test fails when your tests run, locally or in CI:
+Seed one user before it, and your test fails first, locally or in CI:
 
 ```
 error: column "name" of relation "users" contains null values
 ```
 
-That failure means the migration needs a data strategy, not a retry. Add the column as nullable,
-backfill it from the data you already have, then make it required:
+The fix is to move the data first: add the column nullable, backfill it from real data, then make it
+required.
+[examples/required-column.ts](./packages/migration-preflight-postgres/examples/required-column.ts)
+tests both versions.
 
 ```sql
 ALTER TABLE "users" ADD COLUMN "name" text;
@@ -69,19 +68,17 @@ UPDATE "users" SET "name" = "profiles"."display_name"
 ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
 ```
 
-The same test passes, and `getRow` shows the existing user with their real name. Backfill from real
-data, never a guess or an empty string. No real value yet? Keep the column nullable, and make it
-required once every row has one:
+The same test also catches:
+
+| Break                                                                      | Caught by                |
+| -------------------------------------------------------------------------- | ------------------------ |
+| Rows block the migration: a unique index, a type change, a new foreign key | the replay throws        |
+| A row is gone                                                              | `hasRow`                 |
+| A row has wrong values                                                     | `getRow`                 |
+| A reference points nowhere                                                 | `foreignKeyViolations()` |
+
+Each blocked case, with its fix:
 [How-to](./docs/migration-preflight/how-to.md#fix-a-migration-blocked-by-existing-rows).
-
-Existing rows block other migrations the same way: a unique index over duplicates, a type change
-some values can't take, or a foreign key over orphan rows. Each one, with its fix:
-[How-to § Fix a migration blocked by existing rows](./docs/migration-preflight/how-to.md#fix-a-migration-blocked-by-existing-rows).
-
-A migration that applies but leaves the data corrupted fails the same test: `getRow` compares every
-column, `hasRow` finds a missing row, and `foreignKeyViolations()` lists broken references. The
-[Tutorial](./docs/migration-preflight/tutorial.md#5-break-the-second-migration) walks through one in
-10 minutes.
 
 ## ⚡ Quick start
 
@@ -112,9 +109,7 @@ await chain.applyAll((migration) => seedsByTag.get(migration.tag) ?? []);
 await chain.hasRow("users", "u1"); // true, the row survived the whole history
 ```
 
-The [Tutorial](./docs/migration-preflight/tutorial.md) walks through it step by step. To name the
-exact migration that lost a row, see
-[How-to § Find the migration that lost a row](./docs/migration-preflight/how-to.md#find-the-migration-that-lost-a-row).
+Step by step: [Tutorial](./docs/migration-preflight/tutorial.md), 10 minutes.
 
 | Package                                                                              | What it's for                 |
 | ------------------------------------------------------------------------------------ | ----------------------------- |

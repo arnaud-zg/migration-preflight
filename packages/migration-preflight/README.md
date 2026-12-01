@@ -31,24 +31,23 @@
 
 ## What it catches: migrations that break on real data
 
-One of the most common: a required column added with no default. It applies to an empty table
-without a problem:
+A required column with no default applies to an empty table, then is blocked in production by the
+users already there:
 
 ```sql
 ALTER TABLE "users" ADD COLUMN "name" text NOT NULL;
 ```
 
-In production the table already has users, so the migration is blocked mid-deploy.
-migration-preflight is the test harness that finds it first: seed one user before the migration, as
-[examples/required-column.ts](https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight-postgres/examples/required-column.ts)
-does, and the test fails when your tests run, locally or in CI:
+Seed one user before it, and your test fails first, locally or in CI:
 
 ```
 error: column "name" of relation "users" contains null values
 ```
 
-That failure means the migration needs a data strategy, not a retry. Add the column as nullable,
-backfill it from the data you already have, then make it required:
+The fix is to move the data first: add the column nullable, backfill it from real data, then make it
+required.
+[examples/required-column.ts](https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight-postgres/examples/required-column.ts)
+tests both versions.
 
 ```sql
 ALTER TABLE "users" ADD COLUMN "name" text;
@@ -59,19 +58,17 @@ UPDATE "users" SET "name" = "profiles"."display_name"
 ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
 ```
 
-The same test passes, and `getRow` shows the existing user with their real name. Backfill from real
-data, never a guess or an empty string. No real value yet? Keep the column nullable, and make it
-required once every row has one:
+The same test also catches:
+
+| Break                                                                      | Caught by                |
+| -------------------------------------------------------------------------- | ------------------------ |
+| Rows block the migration: a unique index, a type change, a new foreign key | the replay throws        |
+| A row is gone                                                              | `hasRow`                 |
+| A row has wrong values                                                     | `getRow`                 |
+| A reference points nowhere                                                 | `foreignKeyViolations()` |
+
+Each blocked case, with its fix:
 [How-to](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md#fix-a-migration-blocked-by-existing-rows).
-
-Existing rows block other migrations the same way: a unique index over duplicates, a type change
-some values can't take, or a foreign key over orphan rows. Each one, with its fix:
-[How-to § Fix a migration blocked by existing rows](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md#fix-a-migration-blocked-by-existing-rows).
-
-A migration that applies but leaves the data corrupted fails the same test: `getRow` compares every
-column, `hasRow` finds a missing row, and `foreignKeyViolations()` lists broken references. The
-[Tutorial](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/tutorial.md#5-break-the-second-migration)
-walks through one in 10 minutes.
 
 ## Is it for you?
 
@@ -89,19 +86,30 @@ pnpm add -D migration-preflight @migration-preflight/sqlite
 
 ```ts
 import { join } from "node:path";
+import type { SqlStatement } from "migration-preflight";
 import { createNodeSqliteMigrationDatabase } from "@migration-preflight/sqlite"; // or -postgres
-import { MigrationChain } from "migration-preflight";
+import { MigrationChain, renderInsert } from "migration-preflight";
 import { drizzleFileSource } from "migration-preflight/sources"; // or prismaFileSource, sqlFileSource
 
 const migrations = drizzleFileSource(join(import.meta.dirname, "out"));
 const chain = new MigrationChain(createNodeSqliteMigrationDatabase(), migrations);
 
-await chain.applyAll();
+// Seed a row after the first migration, then check it survives every later one.
+const seedsByTag = new Map<string, readonly SqlStatement[]>([
+  [
+    "0000_create_users", // match your own first migration's tag
+    [{ sql: renderInsert("users", { id: "u1", email: "a@b.com" }), params: [] }],
+  ],
+]);
+
+await chain.applyAll((migration) => seedsByTag.get(migration.tag) ?? []);
+
+await chain.hasRow("users", "u1"); // true, the row survived the whole history
 ```
 
-The payoff, catching a migration that is blocked by existing rows or corrupts them, comes from
-seeding rows between two migrations. See [Seeding between migrations](#seeding-between-migrations)
-below.
+Step by step:
+[Tutorial](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/tutorial.md),
+10 minutes.
 
 ## 📦 Packages
 
@@ -116,71 +124,17 @@ database driver, no ORM dependency.
 
 _`migration-preflight` isn't linked above: that's this package._
 
-## Seeding between migrations
-
-A seed is a row tagged with the migration it goes in right after, a test fixture only, never
-imported by production code. `applyAll` runs it in place after that migration, so you can assert the
-row is still correct once every later migration has run:
-
-```ts
-import type { SqlStatement } from "migration-preflight";
-import { renderInsert } from "migration-preflight";
-
-const seedsByTag = new Map<string, readonly SqlStatement[]>([
-  [
-    "0000_create_users", // match your own first migration's tag
-    [{ sql: renderInsert("users", { id: "u1", email: "a@b.com" }), params: [] }],
-  ],
-]);
-
-await chain.applyAll((migration) => seedsByTag.get(migration.tag) ?? []);
-
-// Still there after every later migration ran? Then this migration history is safe.
-expect(await chain.hasRow("users", "u1")).toBe(true);
-expect(await chain.foreignKeyViolations()).toEqual([]);
-```
-
-Seeding more rows is another `seedsByTag` entry, not a rewritten callback. See
-[How-to § Seed a row between migrations](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md#seed-many-rows-and-check-each-one)
-for the full recipe, including a primary key column other than `id`.
-
-## Integrating with Drizzle, Prisma, plain SQL, and Postgres
-
-`migration-preflight` itself only knows the `MigrationSource`, `MigrationDatabase`, and `SqlDialect`
-ports. Concrete support comes from two other packages, plus three bundled sources:
-
-- **`drizzleFileSource`**, **`prismaFileSource`**, **`sqlFileSource`** (all from
-  `migration-preflight/sources`) each read a different migrations layout, Drizzle's journal,
-  Prisma's `migrations/` folder, or a flat folder of `.sql` files, into the `Migration[]` this
-  package replays.
-- **`@migration-preflight/sqlite`** and **`@migration-preflight/postgres`** each supply a
-  `MigrationDatabase` and, behind a `/drizzle` subpath, a thin wrapper over Drizzle's own migrator
-  for a quick "does it apply cleanly" check.
-
 ## 📚 Documentation
 
-- 🚀
-  **[Tutorial](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/tutorial.md)**:
-  seed a row, run a migration, prove it survives.
-- 🛠️
-  **[How-to guides](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md)**:
-  task recipes.
-- 📖
-  **[Reference](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/reference.md)**:
-  every export and signature.
-- 💡
-  **[Explanation](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/explanation.md)**:
-  design rationale.
+[🚀 Tutorial](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/tutorial.md)
+·
+[🛠️ How-to](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md)
+·
+[📖 Reference](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/reference.md)
+·
+[💡 Explanation](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/explanation.md)
 
-## Contributing
-
-```bash
-pnpm --filter migration-preflight test        # run the test suite
-pnpm --filter migration-preflight typecheck   # type-check
-pnpm --filter migration-preflight lint        # eslint
-```
-
-No database, no network, no setup, everything here runs in plain Node.
+[Contributing](https://github.com/arnaud-zg/migration-preflight/blob/main/CONTRIBUTING.md)
 
 ## License
 
