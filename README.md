@@ -18,23 +18,24 @@
 
 ## 🔴 What it catches: migrations that break on real data
 
-This migration applies to an empty database without a problem:
+One of the most common: a required column added with no default. It applies to an empty table
+without a problem:
 
 ```sql
-CREATE UNIQUE INDEX users_email_unique ON users (email);
+ALTER TABLE "users" ADD COLUMN "name" text NOT NULL;
 ```
 
-In production, two users already share an email, so the migration is blocked mid-deploy. With those
-two rows seeded before it, as
-[examples/duplicates.ts](./packages/migration-preflight-sqlite/examples/duplicates.ts) does, the
-test fails in CI instead:
+In production the table already has users, so the migration is blocked mid-deploy. With one user
+seeded before it, as
+[examples/required-column.ts](./packages/migration-preflight-postgres/examples/required-column.ts)
+does, the test fails in CI instead:
 
 ```
-Error: UNIQUE constraint failed: users.email
+error: column "name" of relation "users" contains null values
 ```
 
-Existing rows block other migrations the same way: a type change some values can't take, a foreign
-key over orphan rows, or, on Postgres, a `NOT NULL` column with no default.
+Existing rows block other migrations the same way: a unique index over duplicates, a type change
+some values can't take, or a foreign key over orphan rows.
 
 A migration that applies but leaves the data corrupted fails the same test: `getRow` compares every
 column, `hasRow` finds a missing row, and `foreignKeyViolations()` lists broken references. The
