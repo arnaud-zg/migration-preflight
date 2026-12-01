@@ -9,7 +9,7 @@
     "sqlite",
     "node-sqlite",
     "drizzle",
-    "data-safety"
+    "data-loss"
   ],
   "homepage": "https://github.com/arnaud-zg/migration-preflight/tree/main/packages/migration-preflight-sqlite#readme",
   "bugs": {

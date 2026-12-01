@@ -2,10 +2,11 @@
 
 # 📚 Documentation
 
-migration-preflight replays your migration history against a real SQLite or Postgres database, with
-rows seeded in between, so a migration that silently drops data fails a test instead of production.
-Its four pages follow [Diátaxis](https://diataxis.fr/): pick the one that matches what you need
-right now.
+A migration that drops a table applies cleanly on an empty database, so the loss shows up at
+runtime, in production. migration-preflight moves that check to build time. migration-preflight
+replays your migration history against a real SQLite or Postgres database, with rows seeded in
+between, so a migration that silently drops data fails a test instead of production. Its four pages
+follow [Diátaxis](https://diataxis.fr/): pick the one that matches what you need right now.
 
 <p align="center">
   <img src="../assets/how-it-works.svg" width="720" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />

@@ -5,7 +5,7 @@
 </p>
 
 <div align="center">
-  <b>Test your database migrations before you ship them, not after they've already run on real data.</b>
+  <b>Find data loss and corruption at build time, not at runtime: a test checks your data between every migration.</b>
 </div>
 
 ---
@@ -25,25 +25,41 @@
 
 ---
 
-## The problem
-
-A migration can look fine and still destroy data: dropping and recreating a table, renaming a
-column, changing a type. None of that shows up against an empty local database. The same migration
-can silently wipe real rows the moment it runs against a database that actually has data in it, and
-by the time you find out, it already ran.
-
-## The idea
-
-Plant rows between migrations, run the next one, and check the rows are still there and still
-correct. That's the difference between "it didn't crash" and "my data is safe."
-
 <p align="center">
   <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />
 </p>
 
-One test run replays your whole migration history with the rows in place. To name the exact
-migration that lost a row, check after each step:
+## What it catches: silent data loss in a migration
+
+This migration applies cleanly, with no error and no warning:
+
+```sql
+DROP TABLE users;
+--> statement-breakpoint
+CREATE TABLE users (id text PRIMARY KEY, email text NOT NULL, bio text);
+```
+
+On an empty database it passes, because there is nothing to lose. With one row seeded before it, the
+same test fails in CI, before the migration ever reaches production:
+
+```
+ FAIL  preflight.test.ts > keeps an existing user through every later migration
+AssertionError: expected false to be true // Object.is equality
+```
+
+A row that survives with wrong values is caught the same way: `getRow` returns the whole row, so the
+test compares every column.
+
+To name the exact migration that lost a row, check after each step:
 [How-to § Find the migration that lost a row](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md#find-the-migration-that-lost-a-row).
+
+## Is it for you?
+
+- **Use it if** you write TypeScript and run Drizzle, Prisma or plain SQL migrations on SQLite or
+  Postgres. Tests run in Vitest or Jest, with no Docker.
+- **Pick something else if** you need MySQL, rollback tests, or your exact production Postgres
+  version: see
+  [Explanation § Compared to other tools](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/explanation.md#compared-to-other-tools).
 
 ## Quick start
 

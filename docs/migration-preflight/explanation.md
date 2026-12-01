@@ -74,3 +74,29 @@ its own. The Postgres adapter's own test suite shares one instance across all it
 (`isolate: false`, `fileParallelism: false` in its `vitest.config.ts`) to pay that cost once, but a
 consuming project that boots several PGlite instances across parallel test files can still see high
 memory use, particularly in CI with limited memory per runner.
+
+## Compared to other tools
+
+Seeding rows partway through a migration history, then checking they survive, is a known pattern
+outside JavaScript. migration-preflight brings it to TypeScript and reads more than one migration
+tool.
+
+| Tool                                                                                                   | Language | Reads                          | Runs in              | Needs Docker |
+| ------------------------------------------------------------------------------------------------------ | -------- | ------------------------------ | -------------------- | ------------ |
+| migration-preflight                                                                                    | TS       | Drizzle, Prisma, SQL, your own | Vitest, Jest         | No           |
+| [Atlas `migrate test`](https://atlasgo.io/testing/migrate)                                             | Any      | Atlas migrations               | Atlas CLI, HCL files | No           |
+| [django-test-migrations](https://pypi.org/project/django-test-migrations)                              | Python   | Django                         | pytest, unittest     | No           |
+| [trymigrate](https://dev.to/bekoenig/tdd-for-database-migrations-stop-guessing-if-your-sql-works-2hpj) | Java     | Flyway                         | JUnit 5              | Yes          |
+| [monarch_migrate](https://github.com/lunohodov/monarch)                                                | Ruby     | Rails data migrations          | RSpec, TestUnit      | No           |
+
+- **In JavaScript, nothing else does this.** Prisma runs its seed after every migration, so it
+  cannot seed partway through the history
+  ([discussion](https://github.com/prisma/prisma/discussions/21509)). Drizzle Kit, umzug and dbmate
+  apply migrations; none checks data survives them.
+- **Other tools go further on some axes.** Atlas and django-test-migrations also cover migration
+  order, Atlas lints the SQL, and trymigrate tests your real Postgres version through
+  Testcontainers. migration-preflight runs on PGlite and `node:sqlite`, which start in-process but
+  are not your production server, and has no MySQL adapter.
+- **A linter is a complement, not a replacement.** [Squawk](https://github.com/sbdchd/squawk) and
+  Atlas lint read the SQL and flag risky statements; migration-preflight runs it on rows and checks
+  what is left.
