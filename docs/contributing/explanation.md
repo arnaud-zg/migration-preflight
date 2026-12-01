@@ -15,11 +15,10 @@ lands in one pull request, and the toolchain matches the other `arnaud-zg` repos
 
 ## Versioning policy
 
-Each package versions on its own through [Changesets](https://github.com/changesets/changesets): a
-Postgres-only fix does not bump the SQLite adapter or the core.
-`updateInternalDependencies: "patch"` means a core bump also bumps both adapters (which depend on it
-through `workspace:*`) by at least a patch, so their published dependency range never goes stale.
-`bumpVersionsWithWorkspaceProtocolOnly: true` limits that to `workspace:*` dependencies.
+The three packages share one version, through a `fixed` group in `.changeset/config.json`: any
+changeset bumps all three to the same number. A user always installs matching versions, and
+`migration-preflight@0.3.5` works with `@migration-preflight/sqlite@0.3.5`, with nothing to look up.
+The cost: a Postgres-only fix also releases the core and the SQLite adapter, with no change in them.
 
 Below `1.0.0`, a minor version means "new" or "breaking", and the changelog says which; a patch only
 ever means "fixed". Changesets never picks the bump, so the one who writes the changeset applies

@@ -1,8 +1,13 @@
 {
   "$schema": "https://unpkg.com/@changesets/config@3.0.0/schema.json",
-  "changelog": ["@changesets/changelog-github", { "repo": "arnaud-zg/migration-preflight" }],
+  "changelog": [
+    "@changesets/changelog-github",
+    {
+      "repo": "arnaud-zg/migration-preflight"
+    }
+  ],
   "commit": false,
-  "fixed": [],
+  "fixed": [["migration-preflight", "@migration-preflight/*"]],
   "linked": [],
   "access": "public",
   "baseBranch": "main",
