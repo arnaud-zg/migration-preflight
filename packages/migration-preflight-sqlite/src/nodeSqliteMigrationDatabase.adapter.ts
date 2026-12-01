@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
  * (expo-sqlite): foreign keys on, and double-quoted string literals allowed, which some generated
  * migrations rely on. Test-only, zero runtime dependencies.
  */
-export const createNodeSqliteMigrationDatabase = (): MigrationDatabase => {
+export const sqlite = (): MigrationDatabase => {
   const database = new DatabaseSync(":memory:", {
     enableForeignKeyConstraints: true,
     enableDoubleQuotedStringLiterals: true,

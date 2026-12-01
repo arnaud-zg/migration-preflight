@@ -55,28 +55,30 @@ So a consumer of the raw driver never has to install `drizzle-orm`:
 
 ```ts
 // Seed-between-migrations test
-import { createPgliteMigrationDatabase } from "@migration-preflight/postgres";
+import { postgres } from "@migration-preflight/postgres";
 // Quick smoke test
 import { runDrizzlePgliteMigrations } from "@migration-preflight/postgres/drizzle";
 ```
 
 ## Usage
 
-Works with any bundled migration source, Drizzle, Prisma, or plain SQL files:
+Works with any migration folder, Drizzle, Prisma or plain SQL:
 
 ```ts
-import { join } from "node:path";
-import { createPgliteMigrationDatabase } from "@migration-preflight/postgres";
-import { MigrationChain } from "migration-preflight";
-import { drizzleFileSource, prismaFileSource, sqlFileSource } from "migration-preflight/sources";
+import { postgres } from "@migration-preflight/postgres";
+import { preflight } from "migration-preflight";
+import { fromFolder } from "migration-preflight/sources";
+import { expect, it } from "vitest";
 
-const migrations = drizzleFileSource(join(import.meta.dirname, "out"));
-// or: prismaFileSource(join(import.meta.dirname, "../prisma/migrations"))
-// or: sqlFileSource(join(import.meta.dirname, "migrations"))
+it("existing users survive every migration", async () => {
+  const run = await preflight({
+    database: postgres(),
+    migrations: fromFolder("drizzle"), // Drizzle, Prisma or plain SQL, detected
+    seeds: { "0000_create_users": { users: [{ id: "u1", email: "a@b.com" }] } },
+  });
 
-const chain = new MigrationChain(createPgliteMigrationDatabase(), migrations);
-
-await chain.applyAll();
+  expect(await run.getRow("users", "u1")).toMatchObject({ email: "a@b.com" });
+});
 ```
 
 See

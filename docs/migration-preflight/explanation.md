@@ -63,10 +63,9 @@ still catches the violation, just as a thrown error instead of a non-empty array
 
 ## The SQLite adapter runs like a device's SQLite
 
-`createNodeSqliteMigrationDatabase` enables `enableForeignKeyConstraints` and
-`enableDoubleQuotedStringLiterals`. These match how a mobile app's on-device SQLite driver (e.g.
-Expo's `expo-sqlite`) commonly runs, so a migration that passes this test behaves the same way once
-it reaches a device.
+`sqlite` enables `enableForeignKeyConstraints` and `enableDoubleQuotedStringLiterals`. These match
+how a mobile app's on-device SQLite driver (e.g. Expo's `expo-sqlite`) commonly runs, so a migration
+that passes this test behaves the same way once it reaches a device.
 
 ## Each PGlite instance costs hundreds of megabytes
 

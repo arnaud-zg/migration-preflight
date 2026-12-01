@@ -55,28 +55,30 @@ So a consumer of the raw driver never has to install `drizzle-orm` / `better-sql
 
 ```ts
 // Seed-between-migrations test
-import { createNodeSqliteMigrationDatabase } from "@migration-preflight/sqlite";
+import { sqlite } from "@migration-preflight/sqlite";
 // Quick smoke test
 import { runDrizzleBetterSqliteMigrations } from "@migration-preflight/sqlite/drizzle";
 ```
 
 ## Usage
 
-Works with any bundled migration source, Drizzle, Prisma, or plain SQL files:
+Works with any migration folder, Drizzle, Prisma or plain SQL:
 
 ```ts
-import { join } from "node:path";
-import { createNodeSqliteMigrationDatabase } from "@migration-preflight/sqlite";
-import { MigrationChain } from "migration-preflight";
-import { drizzleFileSource, prismaFileSource, sqlFileSource } from "migration-preflight/sources";
+import { sqlite } from "@migration-preflight/sqlite";
+import { preflight } from "migration-preflight";
+import { fromFolder } from "migration-preflight/sources";
+import { expect, it } from "vitest";
 
-const migrations = drizzleFileSource(join(import.meta.dirname, "out"));
-// or: prismaFileSource(join(import.meta.dirname, "../prisma/migrations"))
-// or: sqlFileSource(join(import.meta.dirname, "migrations"))
+it("existing users survive every migration", async () => {
+  const run = await preflight({
+    database: sqlite(),
+    migrations: fromFolder("drizzle"), // Drizzle, Prisma or plain SQL, detected
+    seeds: { "0000_create_users": { users: [{ id: "u1", email: "a@b.com" }] } },
+  });
 
-const chain = new MigrationChain(createNodeSqliteMigrationDatabase(), migrations);
-
-await chain.applyAll();
+  expect(await run.getRow("users", "u1")).toMatchObject({ email: "a@b.com" });
+});
 ```
 
 No emulator, no device, no Docker, this runs in plain Node, as fast as any other test. See

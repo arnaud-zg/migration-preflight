@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+- ESM only: no CommonJS build, no `require` export condition (`format` is pinned in
+  `tsdown.library.mjs`).
 - Three published packages: `packages/migration-preflight` (the core, zero runtime dependencies),
   `packages/migration-preflight-sqlite` and `packages/migration-preflight-postgres`. Keep database
   and ORM code out of the core.
@@ -12,7 +14,8 @@
   [Findability rules](docs/contributing/reference.md#findability-rules) and add a patch changeset:
   npm only shows them after a release.
 - A change users see updates `docs/migration-preflight/`; examples the docs show live in the
-  adapters' `examples/`, run by their `src/examples.integration.test.ts`.
+  adapters' `examples/`, run by their `src/examples.integration.test.ts`, or are themselves
+  `examples/*.integration.test.ts` files a user can copy as they are.
 
 ## Releasing
 

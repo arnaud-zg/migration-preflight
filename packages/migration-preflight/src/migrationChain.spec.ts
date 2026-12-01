@@ -207,3 +207,27 @@ describe("MigrationChain.ordered / foreignKeyViolations", () => {
     ]);
   });
 });
+
+describe("MigrationChain errors", () => {
+  it("names the migration and the statement the database refused, keeping its error as cause", async () => {
+    const refusal = new Error('near "TABEL": syntax error');
+    const database = new RecordingDatabase();
+    database.run = (sql: string): void => {
+      if (sql.startsWith("CREATE TABEL")) throw refusal;
+    };
+    const chain = new MigrationChain(database, [
+      migration(0, "CREATE TABLE a (id text);"),
+      migration(
+        1,
+        "ALTER TABLE a ADD b text;\n--> statement-breakpoint\nCREATE TABEL c (id text);",
+      ),
+    ]);
+
+    const failure = chain.applyAll();
+
+    await expect(failure).rejects.toThrow(
+      'm1 failed on statement 2 of 2: near "TABEL": syntax error\n  CREATE TABEL c (id text);',
+    );
+    await expect(failure).rejects.toMatchObject({ name: "MigrationFailedError", cause: refusal });
+  });
+});

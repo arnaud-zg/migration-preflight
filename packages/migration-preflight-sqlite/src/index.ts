@@ -1,1 +1,1 @@
-export { createNodeSqliteMigrationDatabase } from "./nodeSqliteMigrationDatabase.adapter";
+export { sqlite } from "./nodeSqliteMigrationDatabase.adapter";

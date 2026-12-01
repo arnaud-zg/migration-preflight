@@ -9,7 +9,7 @@ type Executor = Pick<PGlite, "query">;
  * `$1`, `$2`, … and `foreignKeyViolations` is always `[]`, since Postgres rejects a violation on
  * write. Pass a `client` to load an extension (`new PGlite({ extensions: { pg_trgm } })`).
  */
-export const createPgliteMigrationDatabase = (client: PGlite = new PGlite()): MigrationDatabase => {
+export const postgres = (client: PGlite = new PGlite()): MigrationDatabase => {
   // Inside `transaction`, statements go to its handle, not the client, so they run in it.
   let executor: Executor = client;
 

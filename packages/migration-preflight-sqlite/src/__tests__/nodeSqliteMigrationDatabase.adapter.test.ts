@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { createNodeSqliteMigrationDatabase } from "../nodeSqliteMigrationDatabase.adapter";
+import { sqlite } from "../nodeSqliteMigrationDatabase.adapter";
 
 describe("nodeSqliteMigrationDatabase adapter", () => {
   it("runs statements and queries rows", async () => {
-    const db = createNodeSqliteMigrationDatabase();
+    const db = sqlite();
     await db.run("CREATE TABLE t (id text)");
     await db.run("INSERT INTO t (id) VALUES ('x')");
     expect(await db.query("SELECT id FROM t WHERE id = ?", ["x"])).toEqual([{ id: "x" }]);
   });
 
   it("keeps the rows a transaction wrote when work succeeds", async () => {
-    const db = createNodeSqliteMigrationDatabase();
+    const db = sqlite();
     await db.run("CREATE TABLE t (id text)");
 
     await db.transaction(async () => {
@@ -22,14 +22,14 @@ describe("nodeSqliteMigrationDatabase adapter", () => {
   });
 
   it("accepts double-quoted string literals, like an on-device SQLite build", async () => {
-    const db = createNodeSqliteMigrationDatabase();
+    const db = sqlite();
     await db.run("CREATE TABLE t (id text)");
     await db.run('INSERT INTO t (id) VALUES ("x")');
     expect(await db.query("SELECT id FROM t")).toEqual([{ id: "x" }]);
   });
 
   it("rolls back the transaction when work throws", async () => {
-    const db = createNodeSqliteMigrationDatabase();
+    const db = sqlite();
     await db.run("CREATE TABLE t (id text)");
 
     await expect(
@@ -43,14 +43,14 @@ describe("nodeSqliteMigrationDatabase adapter", () => {
   });
 
   it("enforces foreign keys", async () => {
-    const db = createNodeSqliteMigrationDatabase();
+    const db = sqlite();
     await db.run("CREATE TABLE parent (id text PRIMARY KEY)");
     await db.run("CREATE TABLE child (id text, parent_id text REFERENCES parent(id))");
     expect(() => db.run("INSERT INTO child (id, parent_id) VALUES ('c', 'missing')")).toThrow();
   });
 
   it("reports foreign key violations via PRAGMA foreign_key_check", async () => {
-    const db = createNodeSqliteMigrationDatabase();
+    const db = sqlite();
     await db.run("PRAGMA foreign_keys = OFF"); // allow creating a violation to detect
     await db.run("CREATE TABLE parent (id text PRIMARY KEY)");
     await db.run("CREATE TABLE child (id text, parent_id text REFERENCES parent(id))");
@@ -62,7 +62,7 @@ describe("nodeSqliteMigrationDatabase adapter", () => {
   });
 
   it("renders the sqlite '?' placeholder", () => {
-    const db = createNodeSqliteMigrationDatabase();
+    const db = sqlite();
     expect(db.dialect.placeholder(0)).toBe("?");
     expect(db.dialect.placeholder(3)).toBe("?");
   });
