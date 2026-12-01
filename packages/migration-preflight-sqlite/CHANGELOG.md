@@ -1,5 +1,14 @@
 # @migration-preflight/sqlite
 
+## 0.3.5
+
+### Patch Changes
+
+- [#49](https://github.com/arnaud-zg/migration-preflight/pull/49) [`169fdf8`](https://github.com/arnaud-zg/migration-preflight/commit/169fdf8e876f83cc495f2442426cf16a8372264a) Thanks [@arnaud-zg](https://github.com/arnaud-zg)! - The three packages now share one version: install matching numbers, such as
+  `migration-preflight@0.3.5` with `@migration-preflight/sqlite@0.3.5`.
+- Updated dependencies [[`169fdf8`](https://github.com/arnaud-zg/migration-preflight/commit/169fdf8e876f83cc495f2442426cf16a8372264a)]:
+  - migration-preflight@0.3.5
+
 ## 0.3.4
 
 ### Patch Changes
