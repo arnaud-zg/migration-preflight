@@ -9,6 +9,7 @@ example they link runs in this repo's tests.
 
 - [Read Prisma or plain SQL migrations](#read-prisma-or-plain-sql-migrations)
 - [Test against Postgres](#test-against-postgres)
+- [Fix a migration blocked by existing rows](#fix-a-migration-blocked-by-existing-rows)
 - [Seed many rows and check each one](#seed-many-rows-and-check-each-one)
 - [Find the migration that lost a row](#find-the-migration-that-lost-a-row)
 - [Check a row's values, or a key not named `id`](#check-a-rows-values-or-a-key-not-named-id)
@@ -70,6 +71,37 @@ Without it, `node:sqlite` runs only the first statement, with no error, and PGli
 
 Seeds, `hasRow` and `getRow` work the same. Foreign keys do not: see
 [Assert foreign key integrity](#assert-foreign-key-integrity).
+
+## Fix a migration blocked by existing rows
+
+Seed a row before the migration. If the replay throws, existing rows block it: move the data first,
+in the same migration, then run the test again.
+
+| The migration                         | Blocked when             | Move the data first                            |
+| ------------------------------------- | ------------------------ | ---------------------------------------------- |
+| Add a required column with no default | any row exists           | add it nullable, backfill, then `SET NOT NULL` |
+| Add a unique index                    | two rows share the value | merge or delete duplicates, then index         |
+| Change a column's type                | a value can't convert    | clean the values, or convert with `USING`      |
+| Add a foreign key                     | orphan rows exist        | fix or delete the orphans, then add the key    |
+
+[examples/required-column.ts](../../packages/migration-preflight-postgres/examples/required-column.ts)
+tests the first row both ways: the plain `ADD COLUMN "name" text NOT NULL` fails with
+`column "name" of relation "users" contains null values`, and this version passes, with the existing
+user's `name` filled in:
+
+```sql
+ALTER TABLE "users" ADD COLUMN "name" text;
+--> statement-breakpoint
+UPDATE "users" SET "name" = split_part("email", '@', 1) WHERE "name" IS NULL;
+--> statement-breakpoint
+ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
+```
+
+SQLite cannot add a `NOT NULL` column without a default, so its migrations rebuild the table: fill
+the column while copying the rows, as the SQLite
+[examples/required-column.ts](../../packages/migration-preflight-sqlite/examples/required-column.ts)
+does. On a large table, or with the old app still writing rows, split the change across deploys: add
+the column, ship code that writes it and backfill, then set `NOT NULL`.
 
 ## Seed many rows and check each one
 
@@ -136,7 +168,9 @@ await chain.hasRow("order_line_items", "li1", "order_id");
 
 ## Check that every migration applies
 
-`applyAll()` with no seeds fails when a migration fails:
+`applyAll()` with no seeds fails when a migration cannot apply even to an empty database. One that
+only existing rows block passes it: seed rows first, see
+[Fix a migration blocked by existing rows](#fix-a-migration-blocked-by-existing-rows).
 
 ```ts
 await expect(chain.applyAll()).resolves.toBeUndefined();

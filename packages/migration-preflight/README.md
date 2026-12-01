@@ -63,7 +63,8 @@ or with the old app still writing rows, split it across deploys: add the column,
 writes it and backfill, then set `NOT NULL`.
 
 Existing rows block other migrations the same way: a unique index over duplicates, a type change
-some values can't take, or a foreign key over orphan rows.
+some values can't take, or a foreign key over orphan rows. Each one, with its fix:
+[How-to § Fix a migration blocked by existing rows](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md#fix-a-migration-blocked-by-existing-rows).
 
 A migration that applies but leaves the data corrupted fails the same test: `getRow` compares every
 column, `hasRow` finds a missing row, and `foreignKeyViolations()` lists broken references. The
