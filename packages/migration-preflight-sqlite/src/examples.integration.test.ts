@@ -87,8 +87,12 @@ describe("the examples the docs show", () => {
     );
   });
 
-  it("required-column: backfilled while the rows are copied, it applies and keeps the user", async () => {
-    expect(await applyBackfilledColumn()).toEqual({ id: "u1", email: "ada@b.com", name: "ada" });
+  it("required-column: backfilled from profiles while the rows are copied, it applies with the real name", async () => {
+    expect(await applyBackfilledColumn()).toEqual({
+      id: "u1",
+      email: "ada@b.com",
+      name: "Ada Lovelace",
+    });
   });
 
   it("custom-source: replays only the .up.sql files, in name order", () => {

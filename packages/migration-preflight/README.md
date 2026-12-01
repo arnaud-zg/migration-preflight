@@ -48,19 +48,21 @@ error: column "name" of relation "users" contains null values
 ```
 
 That failure means the migration needs a data strategy, not a retry. Add the column as nullable,
-backfill it, then make it required:
+backfill it from the data you already have, then make it required:
 
 ```sql
 ALTER TABLE "users" ADD COLUMN "name" text;
 --> statement-breakpoint
-UPDATE "users" SET "name" = split_part("email", '@', 1) WHERE "name" IS NULL;
+UPDATE "users" SET "name" = "profiles"."display_name"
+  FROM "profiles" WHERE "profiles"."user_id" = "users"."id";
 --> statement-breakpoint
 ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
 ```
 
-The same test passes, and `getRow` shows the existing user with `name` filled in. On a large table,
-or with the old app still writing rows, split it across deploys: add the column, ship code that
-writes it and backfill, then set `NOT NULL`.
+The same test passes, and `getRow` shows the existing user with their real name. Backfill from real
+data, never a guess or an empty string. No real value yet? Keep the column nullable, and make it
+required once every row has one:
+[How-to](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md#fix-a-migration-blocked-by-existing-rows).
 
 Existing rows block other migrations the same way: a unique index over duplicates, a type change
 some values can't take, or a foreign key over orphan rows. Each one, with its fix:

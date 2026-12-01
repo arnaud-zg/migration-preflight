@@ -87,12 +87,13 @@ in the same migration, then run the test again.
 [examples/required-column.ts](../../packages/migration-preflight-postgres/examples/required-column.ts)
 tests the first row both ways: the plain `ADD COLUMN "name" text NOT NULL` fails with
 `column "name" of relation "users" contains null values`, and this version passes, with the existing
-user's `name` filled in:
+user's `name` read from their profile:
 
 ```sql
 ALTER TABLE "users" ADD COLUMN "name" text;
 --> statement-breakpoint
-UPDATE "users" SET "name" = split_part("email", '@', 1) WHERE "name" IS NULL;
+UPDATE "users" SET "name" = "profiles"."display_name"
+  FROM "profiles" WHERE "profiles"."user_id" = "users"."id";
 --> statement-breakpoint
 ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
 ```
@@ -100,8 +101,12 @@ ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
 SQLite cannot add a `NOT NULL` column without a default, so its migrations rebuild the table: fill
 the column while copying the rows, as the SQLite
 [examples/required-column.ts](../../packages/migration-preflight-sqlite/examples/required-column.ts)
-does. On a large table, or with the old app still writing rows, split the change across deploys: add
-the column, ship code that writes it and backfill, then set `NOT NULL`.
+does.
+
+No real value to backfill yet? Don't invent one: a guess or an empty string passes `NOT NULL` and
+makes the column lie. Add the column nullable and ship code that always writes it. Fill the old
+rows, then set `NOT NULL` in a later migration. The test seeds a row without a value, so it fails if
+you set `NOT NULL` too early.
 
 ## Seed many rows and check each one
 

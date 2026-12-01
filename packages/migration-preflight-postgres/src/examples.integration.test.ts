@@ -23,7 +23,11 @@ describe("the examples the docs show", () => {
     );
   });
 
-  it("required-column: added nullable, backfilled, then required, it applies and keeps the user", async () => {
-    expect(await applyBackfilledColumn()).toEqual({ id: "u1", email: "ada@b.com", name: "ada" });
+  it("required-column: added nullable, backfilled from profiles, then required, it applies with the real name", async () => {
+    expect(await applyBackfilledColumn()).toEqual({
+      id: "u1",
+      email: "ada@b.com",
+      name: "Ada Lovelace",
+    });
   });
 });
