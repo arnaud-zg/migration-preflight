@@ -35,7 +35,7 @@ Backed by [PGlite](https://pglite.dev), an in-memory WASM Postgres. No Docker, n
 no network. It boots in milliseconds.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A migration that fails on the rows, or loses them, is caught in CI." />
+  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI." />
 </p>
 
 ## Install

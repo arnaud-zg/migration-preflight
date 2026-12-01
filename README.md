@@ -13,7 +13,7 @@
 </div>
 
 <p align="center">
-  <img src="assets/how-it-works.svg" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A migration that fails on the rows, or loses them, is caught in CI." />
+  <img src="assets/how-it-works.svg" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI." />
 </p>
 
 ## 🔴 What it catches: migrations that break on real data
@@ -24,18 +24,21 @@ This migration applies to an empty database without a problem:
 CREATE UNIQUE INDEX users_email_unique ON users (email);
 ```
 
-In production, two users already share an email, and it fails mid-deploy. With those two rows seeded
-before it, as [examples/duplicates.ts](./packages/migration-preflight-sqlite/examples/duplicates.ts)
-does, the test fails in CI instead:
+In production, two users already share an email, so the migration is blocked mid-deploy. With those
+two rows seeded before it, as
+[examples/duplicates.ts](./packages/migration-preflight-sqlite/examples/duplicates.ts) does, the
+test fails in CI instead:
 
 ```
 Error: UNIQUE constraint failed: users.email
 ```
 
-The same goes for a type change some values can't take, a foreign key over orphan rows, or, on
-Postgres, a `NOT NULL` column with no default. A migration that applies but loses rows, or changes
-their values, fails the same test through `hasRow` and `getRow`: the
-[Tutorial](./docs/migration-preflight/tutorial.md#5-break-the-second-migration) shows a lost row in
+Existing rows block other migrations the same way: a type change some values can't take, a foreign
+key over orphan rows, or, on Postgres, a `NOT NULL` column with no default.
+
+A migration that applies but leaves the data corrupted fails the same test: `getRow` compares every
+column, `hasRow` finds a missing row, and `foreignKeyViolations()` lists broken references. The
+[Tutorial](./docs/migration-preflight/tutorial.md#5-break-the-second-migration) walks through one in
 10 minutes.
 
 ## ⚡ Quick start

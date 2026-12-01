@@ -26,7 +26,7 @@
 ---
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A migration that fails on the rows, or loses them, is caught in CI." />
+  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/how-it-works.png" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI." />
 </p>
 
 ## What it catches: migrations that break on real data
@@ -37,8 +37,8 @@ This migration applies to an empty database without a problem:
 CREATE UNIQUE INDEX users_email_unique ON users (email);
 ```
 
-In production, two users already share an email, and it fails mid-deploy. With those two rows seeded
-before it, as
+In production, two users already share an email, so the migration is blocked mid-deploy. With those
+two rows seeded before it, as
 [examples/duplicates.ts](https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight-sqlite/examples/duplicates.ts)
 does, the test fails in CI instead:
 
@@ -46,11 +46,13 @@ does, the test fails in CI instead:
 Error: UNIQUE constraint failed: users.email
 ```
 
-The same goes for a type change some values can't take, a foreign key over orphan rows, or, on
-Postgres, a `NOT NULL` column with no default. A migration that applies but loses rows, or changes
-their values, fails the same test through `hasRow` and `getRow`: the
+Existing rows block other migrations the same way: a type change some values can't take, a foreign
+key over orphan rows, or, on Postgres, a `NOT NULL` column with no default.
+
+A migration that applies but leaves the data corrupted fails the same test: `getRow` compares every
+column, `hasRow` finds a missing row, and `foreignKeyViolations()` lists broken references. The
 [Tutorial](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/tutorial.md#5-break-the-second-migration)
-shows a lost row in 10 minutes.
+walks through one in 10 minutes.
 
 ## Is it for you?
 
@@ -78,8 +80,9 @@ const chain = new MigrationChain(createNodeSqliteMigrationDatabase(), migrations
 await chain.applyAll();
 ```
 
-The payoff, catching a migration that silently drops data, comes from seeding a row between two
-migrations. See [Seeding between migrations](#seeding-between-migrations) below.
+The payoff, catching a migration that is blocked by existing rows or corrupts them, comes from
+seeding rows between two migrations. See [Seeding between migrations](#seeding-between-migrations)
+below.
 
 ## 📦 Packages
 

@@ -64,7 +64,7 @@ const migration = (y, label, state) => {
 const arrow = (x) =>
   `<line x1="${x}" y1="385" x2="${x + 40}" y2="385" stroke="${LINE}" stroke-width="7" stroke-linecap="round" marker-end="url(#arrow)"/>`;
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="How migration-preflight works. For every migration: 1 seed rows, 2 run the migration, 3 check the rows are still there, then repeat with the next migration. A migration that fails on the rows, or loses them, is caught at that migration; if every one applies and every row is there, it is safe to ship.">
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="How migration-preflight works. For every migration: 1 seed rows, 2 run the migration, 3 check the rows are still right, then repeat with the next migration. A migration blocked by the rows, or one that corrupts them, is caught at that migration; if every one applies and every row is right, it is safe to ship.">
   <style>
     @font-face { font-family: "Bricolage Grotesque"; font-weight: 200 800; src: url(data:font/woff2;base64,${font("bricolage-grotesque-latin.woff2")}) format("woff2"); }
     @font-face { font-family: "JetBrains Mono"; font-weight: 100 800; src: url(data:font/woff2;base64,${font("jetbrains-mono-latin.woff2")}) format("woff2"); }
@@ -94,7 +94,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" v
   ${arrow(528)}
   ${card(580, 2, "MIGRATE", BLUE, migration(330, "migration 1", "done") + migration(384, "migration 2", "now") + migration(438, "migration 3", "next"), "Run the next one")}
   ${arrow(1028)}
-  ${card(1080, 3, "CHECK", AMBER, row(1120, 355, 300, AMBER, true) + `<text x="1462" y="425" text-anchor="middle" style="font-size:88px;font-weight:800;fill:${AMBER}">?</text>`, "Still there?")}
+  ${card(1080, 3, "CHECK", AMBER, row(1120, 355, 300, AMBER, true) + `<text x="1462" y="425" text-anchor="middle" style="font-size:88px;font-weight:800;fill:${AMBER}">?</text>`, "Still right?")}
 
   <path d="M1300,552 V586 Q1300,606 1280,606 H320 Q300,606 300,586 V566" fill="none" stroke="${LINE}" stroke-width="6" stroke-linecap="round" marker-end="url(#arrow)"/>
   <rect x="520" y="578" width="560" height="56" rx="28" fill="#f7f5f0" stroke="${LINE}" stroke-width="3"/>
