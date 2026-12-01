@@ -13,3 +13,11 @@
   npm only shows them after a release.
 - A change users see updates `docs/migration-preflight/`; examples the docs show live in the
   adapters' `examples/`, run by their `src/examples.integration.test.ts`.
+
+## Releasing
+
+We use `changesetsVersioning()` (see `shiplane.config.ts`): every PR that should release carries a
+changeset from `pnpm changeset` (or
+`pnpm changeset add --patch|--minor|--major <package> -m "<what changed>"`), its bump matching the
+PR title: `feat` minor, `fix` patch, `!` major (minor below 1.0). No changeset means nothing is
+released; a PR that releases nothing needs no changeset.
