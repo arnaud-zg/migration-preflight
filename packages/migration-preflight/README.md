@@ -5,7 +5,7 @@
 </p>
 
 <div align="center">
-  <b>Find migrations that break on real data at build time, not at runtime: a test runs every migration with data in place.</b>
+  <b>Find migrations that break on real data when your tests run, not in production: every migration runs with data in place.</b>
 </div>
 
 ---
