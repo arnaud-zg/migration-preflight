@@ -1,5 +1,11 @@
 # migration-preflight
 
+## 0.2.3
+
+### Patch Changes
+
+- [#42](https://github.com/arnaud-zg/migration-preflight/pull/42) [`a501bb1`](https://github.com/arnaud-zg/migration-preflight/commit/a501bb1472e3efdd83fe449cb9d834ce1f541d63) Thanks [@arnaud-zg](https://github.com/arnaud-zg)! - Releases go through shiplane 0.6.0-nightly.21, and each shipped pull request gets a release comment.
+
 ## 0.2.2
 
 ### Patch Changes
