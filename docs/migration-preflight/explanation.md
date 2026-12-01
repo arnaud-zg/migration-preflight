@@ -13,6 +13,16 @@ An empty database has nothing to lose, so a migration that drops and recreates a
 without an error. Only a row that exists before the migration shows the loss: plant one, migrate,
 then check it. The [Tutorial](./tutorial.md#5-break-the-second-migration) ends on exactly that case.
 
+<p align="center">
+  <img src="../../assets/how-it-works.svg" width="720" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />
+</p>
+
+Seeds go in right after the migration they are tagged with, so every row meets only the migrations
+that come after it, as it would in production. Checking after the full replay says whether any row
+was lost; replaying one more migration at a time, each on a fresh database, says which migration
+lost it. `applyThrough` always starts from the first migration, which is why each step needs its own
+database.
+
 ## The core knows no database, so you install only the one you test
 
 - **The core has zero runtime dependencies.** It only knows the `MigrationSource`,

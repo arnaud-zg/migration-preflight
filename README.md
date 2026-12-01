@@ -37,7 +37,7 @@
 
 migration-preflight is a database-agnostic testing library that helps you:
 
-- 🌱 **Seed a row before a migration runs**, then prove it's still there, and still correct, after
+- 🌱 **Seed rows between any two migrations**, then prove they survive every later one, unchanged
 - 🔴 **Catch silent data loss** before it ships, not after it already ran on real data
 - 🔌 **Test any migration tool**: Drizzle, Prisma, or plain SQL files, no custom reader needed
 - 🐘🪶 **Run against real Postgres or SQLite**, no Docker, no external server
@@ -53,19 +53,16 @@ catches that: there's nothing in it to lose.
 
 ## 🌱 The idea
 
-Plant a row before the migration, run it, and check the row survived. That's the difference between
-"it didn't crash" and "my data is safe."
+Plant rows between migrations, run the next one, and check the rows survived. That's the difference
+between "it didn't crash" and "my data is safe."
 
-```mermaid
-flowchart LR
-    M1[Migration 1] --> S["🌱 seed a row"] --> M2[Migration 2] --> M3[...] --> MN[Migration N]
-    MN --> Check{Row still there?<br/>Foreign keys still valid?}
-    Check -->|No| Bug[🔴 caught here, before it ships]
-    Check -->|Yes| Safe[✅ safe to ship]
-```
+<p align="center">
+  <img src="assets/how-it-works.svg" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still there, and repeat for every migration. A missing row is caught at the migration that lost it." />
+</p>
 
-One test run replays your migration history and tells you exactly which step, if any, would have
-broken something.
+Seed after any migration you like, and check after the whole replay, or after each step to name the
+exact migration that lost a row:
+[How-to § Find the migration that lost a row](./docs/migration-preflight/how-to.md#find-the-migration-that-lost-a-row).
 
 ## ⚡ Quick start
 
