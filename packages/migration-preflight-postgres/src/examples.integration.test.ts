@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { applyWithDrizzle, seedSurvivesWithTrigram } from "../examples/extensions";
-import { applyAddRequiredColumn } from "../examples/required-column";
+import { applyAddRequiredColumn, applyBackfilledColumn } from "../examples/required-column";
 
 // The docs link these files, so each one runs here as a project would run it.
 describe("the examples the docs show", () => {
@@ -21,5 +21,9 @@ describe("the examples the docs show", () => {
     await expect(applyAddRequiredColumn(true)).rejects.toThrow(
       'column "name" of relation "users" contains null values',
     );
+  });
+
+  it("required-column: added nullable, backfilled, then required, it applies and keeps the user", async () => {
+    expect(await applyBackfilledColumn()).toEqual({ id: "u1", email: "ada@b.com", name: "ada" });
   });
 });

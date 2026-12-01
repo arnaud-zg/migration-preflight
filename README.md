@@ -25,14 +25,29 @@ without a problem:
 ALTER TABLE "users" ADD COLUMN "name" text NOT NULL;
 ```
 
-In production the table already has users, so the migration is blocked mid-deploy. With one user
-seeded before it, as
+In production the table already has users, so the migration is blocked mid-deploy.
+migration-preflight is the test harness that finds it first: seed one user before the migration, as
 [examples/required-column.ts](./packages/migration-preflight-postgres/examples/required-column.ts)
-does, the test fails in CI instead:
+does, and the test fails when your tests run, locally or in CI:
 
 ```
 error: column "name" of relation "users" contains null values
 ```
+
+That failure means the migration needs a data strategy, not a retry. Add the column as nullable,
+backfill it, then make it required:
+
+```sql
+ALTER TABLE "users" ADD COLUMN "name" text;
+--> statement-breakpoint
+UPDATE "users" SET "name" = split_part("email", '@', 1) WHERE "name" IS NULL;
+--> statement-breakpoint
+ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
+```
+
+The same test passes, and `getRow` shows the existing user with `name` filled in. On a large table,
+or with the old app still writing rows, split it across deploys: add the column, ship code that
+writes it and backfill, then set `NOT NULL`.
 
 Existing rows block other migrations the same way: a unique index over duplicates, a type change
 some values can't take, or a foreign key over orphan rows.
