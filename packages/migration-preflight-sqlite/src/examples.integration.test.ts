@@ -4,9 +4,9 @@ import { drizzleFileSource } from "migration-preflight/sources";
 import { describe, expect, it } from "vitest";
 
 import { upSqlFileSource } from "../examples/custom-source";
-import { applyWithExistingUsers } from "../examples/duplicates";
 import { firstLossyMigration } from "../examples/first-loss";
 import { replayWithSeed } from "../examples/preflight";
+import { applyAddRequiredColumn, applyBackfilledColumn } from "../examples/required-column";
 import { lostSeeds } from "../examples/seeds";
 import { applyWithDrizzle } from "../examples/smoke";
 import { fromDrizzle, fromPrisma, fromSqlFiles } from "../examples/sources";
@@ -77,14 +77,18 @@ describe("the examples the docs show", () => {
     expect(await firstLossyMigration(migrations)).toBe("0001_rebuild_users");
   });
 
-  it("duplicates: the Drizzle history applies with two users sharing an email", async () => {
-    await expect(applyWithExistingUsers(join(examples, "drizzle"))).resolves.toBeUndefined();
+  it("required-column: drizzle-required-column/0001_add_users_name applies to an empty table", async () => {
+    await expect(applyAddRequiredColumn(false)).resolves.toBeUndefined();
   });
 
-  it("duplicates: drizzle-unique-email/0001_unique_email fails on two users sharing an email", async () => {
-    await expect(applyWithExistingUsers(join(examples, "drizzle-unique-email"))).rejects.toThrow(
-      "UNIQUE constraint failed: users.email",
+  it("required-column: the same migration is blocked by one existing user", async () => {
+    await expect(applyAddRequiredColumn(true)).rejects.toThrow(
+      "NOT NULL constraint failed: __new_users.name",
     );
+  });
+
+  it("required-column: backfilled while the rows are copied, it applies and keeps the user", async () => {
+    expect(await applyBackfilledColumn()).toEqual({ id: "u1", email: "ada@b.com", name: "ada" });
   });
 
   it("custom-source: replays only the .up.sql files, in name order", () => {
