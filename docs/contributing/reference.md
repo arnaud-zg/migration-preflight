@@ -31,19 +31,19 @@ package's `dist/` (built by `tsdown`, gitignored) is what its `package.json` `ex
 
 ## Scripts
 
-| Script (from repo root)        | Runs                                                                                 |
-| ------------------------------ | ------------------------------------------------------------------------------------ |
-| `pnpm lint`                    | `eslint .`                                                                           |
-| `pnpm lint:md`                 | `remark . --frail --quiet`                                                           |
-| `pnpm format` / `format:check` | `prettier --write .` / `prettier --check .`                                          |
-| `pnpm typecheck`               | `tsc -p tsconfig.typecheck.json` in every package                                    |
-| `pnpm test`                    | `vitest run` in every package                                                        |
-| `pnpm test:mutate`             | Stryker mutation testing in every package, fails under 70% killed; slow, run by hand |
-| `pnpm build`                   | `tsdown` in every package                                                            |
-| `pnpm verify`                  | typecheck, lint, lint:md, format:check, test, build                                  |
-| `pnpm changeset`               | records a pending version bump, see [Changeset rules](#changeset-rules)              |
-| `pnpm release`                 | `pnpm build && shiplane`, see [How-to](./how-to.md#release-a-new-version)            |
-| `pnpm shiplane status`         | what each package would release next                                                 |
+| Script (from repo root)        | Runs                                                                                         |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `pnpm lint`                    | `eslint .`                                                                                   |
+| `pnpm lint:md`                 | `remark . --frail --quiet`                                                                   |
+| `pnpm format` / `format:check` | `prettier --write .` / `prettier --check .`                                                  |
+| `pnpm typecheck`               | `tsc -p tsconfig.typecheck.json` in every package                                            |
+| `pnpm test`                    | `vitest run` in every package                                                                |
+| `pnpm test:mutate`             | Stryker mutation testing in every package, fails under 70% killed; slow, run by hand         |
+| `pnpm build`                   | `tsdown` in every package                                                                    |
+| `pnpm verify`                  | typecheck, lint, lint:md, format:check, test, build                                          |
+| `pnpm changeset`               | records a pending version bump, see [Changeset rules](#changeset-rules)                      |
+| `pnpm release`                 | `shiplane`, which builds each package first, see [How-to](./how-to.md#release-a-new-version) |
+| `pnpm shiplane status`         | what each package would release next                                                         |
 
 Source: the root `package.json`.
 
@@ -61,7 +61,7 @@ pnpm changeset --patch migration-preflight -m "What now works."
 ```
 
 The public API is `src/index.ts`, `src/sources.ts` and `src/drizzle.ts`: a breaking change there
-needs a `--minor` that says so. A core bump also bumps both adapters by a patch, see
+needs a `--minor` that says so. Any changeset bumps all three packages to the same version, see
 [Explanation](./explanation.md#versioning-policy).
 
 ## Findability rules
