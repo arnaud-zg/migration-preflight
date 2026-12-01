@@ -3,6 +3,9 @@ Reference** · [💡 Explanation](./explanation.md)
 
 # 📖 Reference: Contributing
 
+Where everything lives, and the rules every pull request follows. Why they exist:
+[Explanation](./explanation.md).
+
 ## Layout
 
 ```
