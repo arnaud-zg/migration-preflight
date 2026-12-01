@@ -9,35 +9,36 @@ example they link runs in this repo's tests.
 
 - [Read Prisma or plain SQL migrations](#read-prisma-or-plain-sql-migrations)
 - [Test against Postgres](#test-against-postgres)
+- [Test a fuller history](#test-a-fuller-history)
+- [Read a failed preflight](#read-a-failed-preflight)
 - [Fix a migration blocked by existing rows](#fix-a-migration-blocked-by-existing-rows)
-- [Seed many rows and check each one](#seed-many-rows-and-check-each-one)
-- [Find the migration that lost a row](#find-the-migration-that-lost-a-row)
+- [Seed many rows](#seed-many-rows)
 - [Check a row's values, or a key not named `id`](#check-a-rows-values-or-a-key-not-named-id)
 - [Check that every migration applies](#check-that-every-migration-applies)
 - [Load a Postgres extension](#load-a-postgres-extension)
 - [Assert foreign key integrity](#assert-foreign-key-integrity)
 - [Read another migration format](#read-another-migration-format)
+- [Drive the replay yourself](#drive-the-replay-yourself)
 
 ## Read Prisma or plain SQL migrations
 
-Swap the source; everything after it stays the same, as
-[examples/sources.ts](../../packages/migration-preflight-sqlite/examples/sources.ts) shows:
+`fromFolder` tells the three layouts apart, so the test stays the same:
 
 ```ts
-import { prismaFileSource, sqlFileSource } from "migration-preflight/sources";
-
-const fromPrisma = prismaFileSource(join(import.meta.dirname, "prisma/migrations"));
-const fromSqlFiles = sqlFileSource(join(import.meta.dirname, "migrations"));
+fromFolder("drizzle"); // meta/_journal.json, then each <tag>.sql
+fromFolder("prisma"); // prisma/migrations/<tag>/migration.sql, the prisma/ folder works too
+fromFolder("migrations"); // every <tag>.sql, in name order
 ```
 
-| Source              | Reads                                           | Tag                         |
-| ------------------- | ----------------------------------------------- | --------------------------- |
-| `drizzleFileSource` | `meta/_journal.json`, then each `<tag>.sql`     | the journal's `tag`         |
-| `prismaFileSource`  | `<folder>/migration.sql`, folders in name order | the folder name             |
-| `sqlFileSource`     | every `<tag>.sql` in the folder, in name order  | the file name, without .sql |
+| Layout    | Tag                         | Named source        |
+| --------- | --------------------------- | ------------------- |
+| Drizzle   | the journal's `tag`         | `drizzleFileSource` |
+| Prisma    | the folder name             | `prismaFileSource`  |
+| Plain SQL | the file name, without .sql | `sqlFileSource`     |
 
-Seeds are keyed by tag, so rename the keys when you switch sources: `0000_create_users` in Drizzle
-is `20240101000000_create_users` in Prisma.
+Seeds are keyed by tag, so rename the keys when you switch: `0000_create_users` in Drizzle is
+`20240101000000_create_users` in Prisma. A relative path resolves from the working directory, your
+package root under Vitest or Jest.
 
 A plain SQL file runs as one statement. Split a file that holds more than one with Drizzle's marker,
 as
@@ -61,21 +62,62 @@ Without it, `node:sqlite` runs only the first statement, with no error, and PGli
    npm install --save-dev migration-preflight @migration-preflight/postgres
    ```
 
-2. Build the chain on PGlite:
+2. Swap the database:
 
    ```ts
-   import { createPgliteMigrationDatabase } from "@migration-preflight/postgres";
+   import { postgres } from "@migration-preflight/postgres";
 
-   const chain = new MigrationChain(createPgliteMigrationDatabase(), migrations);
+   await preflight({ database: postgres(), migrations, seeds });
    ```
 
-Seeds, `hasRow` and `getRow` work the same. Foreign keys do not: see
+Everything else works the same, but Postgres checks foreign keys differently: see
 [Assert foreign key integrity](#assert-foreign-key-integrity).
+
+## Test a fuller history
+
+[examples/advanced.integration.test.ts](../../packages/migration-preflight-postgres/examples/advanced.integration.test.ts)
+tests a five-migration blog history on Postgres: users, profiles keyed by `user_id`, posts that
+reference users, a `name` column backfilled from profiles, and a unique index on `lower(email)`.
+
+Describe production once, then let each test change only what it is about:
+
+```ts
+const production = {
+  "0000_create_users": { users: [{ id: "u1", email: "ada@b.com" } /* … */] },
+  "0001_create_profiles": { profiles: [{ user_id: "u1", display_name: "Ada Lovelace" } /* … */] },
+  "0002_create_posts": { posts: [{ id: 1, author_id: "u1", title: "Notes" } /* … */] },
+} satisfies Seeds;
+
+const replay = (seeds: Seeds) =>
+  preflight({ database: postgres(), migrations, seeds, keys: { profiles: "user_id" } });
+
+it("is blocked by two emails that differ only in case, at the unique index", async () => {
+  const sameEmail = { ...production, "0000_create_users": { users: [/* ada@b.com, ADA@b.com */] } };
+
+  await expect(replay(sameEmail)).rejects.toThrow(/0004_add_users_email_unique failed/);
+});
+```
+
+## Read a failed preflight
+
+Every failure names the migration at fault, so a long history points at the file to fix:
+
+| You see                                                                      | It means                                                |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `0003_add_users_name failed on statement 3 of 3: …`                          | the database refused that statement, with rows in place |
+| `users#u1, seeded after 0000_create_users, is gone after 0004_rebuild_users` | that migration deleted the row                          |
+| `table "posts" can't be read after the last migration (…)`                   | the table was dropped, or renamed and never seeded      |
+| `foreign key violations after the last migration: …`                         | a reference points nowhere (SQLite)                     |
+| `seed tag "0000_create_user" matches no migration. Did you mean …?`          | a typo in a seed tag, caught before anything runs       |
+
+A refused statement throws a `MigrationFailedError`, with the driver's error as `cause`; the others
+throw a `PreflightError`. A table renamed partway is fine: its rows are checked again once it reads
+under its seeded name, and lost only if it never does.
 
 ## Fix a migration blocked by existing rows
 
-Seed a row before the migration. If the replay throws, existing rows block it: move the data first,
-in the same migration, then run the test again.
+Seed a row before the migration. If `preflight` throws `… failed on statement n of m`, existing rows
+block that statement: move the data first, in the same migration, then run the test again.
 
 | The migration                         | Blocked when             | Move the data first                            |
 | ------------------------------------- | ------------------------ | ---------------------------------------------- |
@@ -108,77 +150,52 @@ makes the column lie. Add the column nullable and ship code that always writes i
 rows, then set `NOT NULL` in a later migration. The test seeds a row without a value, so it fails if
 you set `NOT NULL` too early.
 
-## Seed many rows and check each one
+## Seed many rows
 
-Give each seed its table and row id, then check every one after the replay, as
-[examples/seeds.ts](../../packages/migration-preflight-sqlite/examples/seeds.ts) does:
+Seeds are plain objects: the tag of the migration they follow, then each table's rows. A column left
+`undefined` takes its default.
 
 ```ts
-type Seed = SqlStatement & { readonly table: string; readonly id: string };
-
-const SEEDS_BY_TAG = new Map<string, readonly Seed[]>([
-  [
-    "0000_create_users",
-    [
-      {
-        table: "users",
-        id: "user-1",
-        sql: renderInsert("users", { id: "user-1", email: "a@b.com" }),
-        params: [],
-      },
+const seeds = {
+  "0000_create_users": {
+    users: [
+      { id: "u1", email: "a@b.com" },
+      { id: "u2", email: "c@d.com" },
     ],
-  ],
-  // one entry per migration tag you seed after
-]);
-
-await chain.applyAll((migration) => SEEDS_BY_TAG.get(migration.tag) ?? []);
-
-for (const seed of [...SEEDS_BY_TAG.values()].flat()) {
-  expect(await chain.hasRow(seed.table, seed.id)).toBe(true);
-}
+  },
+  "0002_create_posts": { posts: [{ id: 1, author_id: "u1" }] },
+} satisfies Seeds;
 ```
 
-A seed whose tag is not in the history is never inserted, so it fails the check: a typo in a tag
-cannot pass silently.
-
-## Find the migration that lost a row
-
-Replay one more migration at a time, each on a fresh database, and check the seeds planted so far,
-as [examples/first-loss.ts](../../packages/migration-preflight-sqlite/examples/first-loss.ts) does:
-
-```ts
-for (const migration of chain.ordered()) {
-  const step = new MigrationChain(createNodeSqliteMigrationDatabase(), migrations);
-  await step.applyThrough(migration.idx, (applied) => SEEDS_BY_TAG.get(applied.tag) ?? []);
-  // check every seed tagged with this migration or an earlier one
-}
-```
-
-The first step where a seed is missing names the migration that lost it. Each step needs its own
-database because `applyThrough` always starts from the first migration.
+`preflight` checks every one of them after every later migration; there is nothing to loop over.
 
 ## Check a row's values, or a key not named `id`
 
-`getRow` returns the whole row, so a test can check what a migration did to its columns:
+`preflight` resolves with the database, so a test can check what a migration did to its columns:
 
 ```ts
-expect(await chain.getRow("users", "u1")).toEqual({ id: "u1", email: "a@b.com", bio: null });
+const run = await preflight({ database: sqlite(), migrations, seeds });
+
+expect(await run.getRow("users", "u1")).toEqual({ id: "u1", email: "a@b.com", bio: null });
 ```
 
-Pass the key column as the third argument when it is not `id`:
+Name the key column of any table whose key is not `id`. Seeds, checks and `getRow` all use it:
 
 ```ts
-await chain.hasRow("order_line_items", "li1", "order_id");
+await preflight({ database, migrations, seeds, keys: { profiles: "user_id" } });
 ```
+
+For anything else, `run.query(sql, params)` runs any query, with `?` placeholders on SQLite and `$1`
+on Postgres.
 
 ## Check that every migration applies
 
-`applyAll()` with no seeds fails when a migration cannot apply even to an empty database. One that
-only existing rows block passes it: seed rows first, see
+`preflight` with no seeds fails when a migration cannot apply even to an empty database. One that
+only existing rows block passes it: seed rows, see
 [Fix a migration blocked by existing rows](#fix-a-migration-blocked-by-existing-rows).
 
 ```ts
-await expect(chain.applyAll()).resolves.toBeUndefined();
+await preflight({ database: sqlite(), migrations: fromFolder("drizzle") });
 ```
 
 To run Drizzle's own migrator instead, use the `/drizzle` subpath. It needs `drizzle-orm` (and
@@ -193,7 +210,7 @@ runDrizzleBetterSqliteMigrations({ migrationsFolder: join(import.meta.dirname, "
 
 For Postgres, `await runDrizzlePgliteMigrations({ migrationsFolder })` from
 `@migration-preflight/postgres/drizzle`. Either one catches a migration that fails, not one that
-drops data: for that, seed a row.
+drops data: for that, use `preflight` with seeds.
 
 ## Load a Postgres extension
 
@@ -206,8 +223,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 
 const client = new PGlite({ extensions: { pg_trgm } });
-const chain = new MigrationChain(createPgliteMigrationDatabase(client), migrations);
-// ...
+await preflight({ database: postgres(client), migrations, seeds });
 await client.close();
 ```
 
@@ -216,17 +232,16 @@ closes a client you pass.
 
 ## Assert foreign key integrity
 
-- **SQLite**: `foreignKeyViolations()` returns the rows that break a foreign key. Assert
-  `toEqual([])` after the replay.
-- **Postgres**: `foreignKeyViolations()` always returns `[]`. A violation throws from the statement
-  that caused it, so assert `await expect(chain.applyAll(seeds)).rejects.toThrow()` for a seed that
-  should break one.
+- **SQLite**: `preflight` runs `PRAGMA foreign_key_check` after the last migration and throws on any
+  violation, naming the table and the missing parent. Nothing to assert.
+- **Postgres**: a violation throws from the statement that caused it, with the migration named.
 
 Why they differ: [Explanation](./explanation.md#postgres-checks-foreign-keys-on-write).
 
 ## Read another migration format
 
-Write a `MigrationSource`: a function from a folder to `Migration[]` in order.
+Write a `MigrationSource`: a function from a folder to `Migration[]` in order, and pass what it
+returns as `migrations`.
 [examples/custom-source.ts](../../packages/migration-preflight-sqlite/examples/custom-source.ts)
 reads the `up` half of a folder of `<tag>.up.sql` and `<tag>.down.sql` files:
 
@@ -243,3 +258,10 @@ export const upSqlFileSource: MigrationSource = (migrationsDir) =>
       sql: readFileSync(join(migrationsDir, file), "utf8"),
     }));
 ```
+
+## Drive the replay yourself
+
+`preflight` is built on `MigrationChain`, still exported for a replay `preflight` does not cover: to
+stop partway with `applyThrough(idx, seedsAfter)`, or to run checks between migrations.
+[examples/preflight.ts](../../packages/migration-preflight-sqlite/examples/preflight.ts) shows it;
+its signatures are in the [Reference](./reference.md#migrationchain).

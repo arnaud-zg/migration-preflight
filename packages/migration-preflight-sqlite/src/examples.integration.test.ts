@@ -1,13 +1,10 @@
 import { join } from "node:path";
 import { MigrationChain } from "migration-preflight";
-import { drizzleFileSource } from "migration-preflight/sources";
 import { describe, expect, it } from "vitest";
 
 import { upSqlFileSource } from "../examples/custom-source";
-import { firstLossyMigration } from "../examples/first-loss";
 import { replayWithSeed } from "../examples/preflight";
 import { applyAddRequiredColumn, applyBackfilledColumn } from "../examples/required-column";
-import { lostSeeds } from "../examples/seeds";
 import { applyWithDrizzle } from "../examples/smoke";
 import { fromDrizzle, fromPrisma, fromSqlFiles } from "../examples/sources";
 import { createNodeSqliteMigrationDatabase } from "./index";
@@ -45,10 +42,6 @@ describe("the examples the docs show", () => {
     ]);
   });
 
-  it("seeds: every seed survives the Drizzle history", async () => {
-    expect(await lostSeeds(fromDrizzle())).toEqual([]);
-  });
-
   it("sources: sql/0001_add_users_bio, split with a breakpoint, runs both its statements", async () => {
     const database = createNodeSqliteMigrationDatabase();
 
@@ -57,24 +50,6 @@ describe("the examples the docs show", () => {
     expect(
       await database.query("SELECT name FROM sqlite_master WHERE name = 'users_email_idx'"),
     ).toEqual([{ name: "users_email_idx" }]);
-  });
-
-  it("seeds: every seed survives the plain SQL history", async () => {
-    expect(await lostSeeds(fromSqlFiles())).toEqual([]);
-  });
-
-  it("seeds: a seed keyed by a tag the history lacks is never planted, so it reads as lost", async () => {
-    expect(await lostSeeds(fromPrisma())).toHaveLength(2);
-  });
-
-  it("first-loss: every seed survives each step of the Drizzle history", async () => {
-    expect(await firstLossyMigration(fromDrizzle())).toBeUndefined();
-  });
-
-  it("first-loss: names drizzle-drops-users/0001_rebuild_users as the migration that lost the seeds", async () => {
-    const migrations = drizzleFileSource(join(examples, "drizzle-drops-users"));
-
-    expect(await firstLossyMigration(migrations)).toBe("0001_rebuild_users");
   });
 
   it("required-column: drizzle-required-column/0001_add_users_name applies to an empty table", async () => {

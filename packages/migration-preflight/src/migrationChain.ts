@@ -1,12 +1,39 @@
 import type { Migration, MigrationDatabase, SqlRow, SqlStatement } from "./migrationChain.ports";
 import { splitIntoStatements } from "./migrationSql";
+import { MigrationFailedError } from "./preflightErrors";
 
 type SeedsAfter = (migration: Migration) => readonly SqlStatement[];
 
 const seedNothing: SeedsAfter = () => [];
 
+/**
+ * Runs one migration's statements, one per breakpoint chunk. A refused statement throws a
+ * `MigrationFailedError` naming the migration and the statement; `context` is appended to it.
+ */
+export const applyMigration = async (
+  database: MigrationDatabase,
+  migration: Migration,
+  context = "",
+): Promise<void> => {
+  const statements = splitIntoStatements(migration.sql);
+  for (const [index, statement] of statements.entries()) {
+    try {
+      await database.run(statement);
+    } catch (error) {
+      throw new MigrationFailedError(
+        migration,
+        index + 1,
+        statements.length,
+        statement,
+        error,
+        context,
+      );
+    }
+  }
+};
+
 /** Double-quotes an identifier, so a reserved word (Postgres's `user`) or a quote in it stays a name. */
-const quoteIdentifier = (name: string): string => `"${name.replaceAll('"', '""')}"`;
+export const quoteIdentifier = (name: string): string => `"${name.replaceAll('"', '""')}"`;
 
 /**
  * Applies migrations in order, as a stepwise migrator does: all of them in one transaction, one
@@ -61,7 +88,7 @@ export class MigrationChain {
   }
 
   private async apply(migration: Migration, seeds: readonly SqlStatement[]): Promise<void> {
-    for (const statement of splitIntoStatements(migration.sql)) await this.database.run(statement);
+    await applyMigration(this.database, migration);
     for (const seed of seeds) await this.database.run(seed.sql, seed.params);
   }
 }

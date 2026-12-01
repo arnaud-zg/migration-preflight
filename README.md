@@ -16,20 +16,20 @@
 
 <!-- Badges -->
 
-<a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-<a href="https://pnpm.io/"><img src="https://img.shields.io/badge/Powered%20by-pnpm%20workspaces-F69220?logo=pnpm&logoColor=white" alt="Powered by pnpm workspaces"></a>
+<a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
+<a href="https://pnpm.io/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/Powered%20by-pnpm%20workspaces-F69220?logo=pnpm&logoColor=white" alt="Powered by pnpm workspaces"></a>
 <img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
-<a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript"></a>
-<a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22"></a>
+<a href="https://www.typescriptlang.org/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript"></a>
+<a href="https://nodejs.org" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22"></a>
 <img src="https://img.shields.io/badge/core-zero%20deps-brightgreen" alt="Zero runtime deps in the core">
 <br/>
-<a href="https://www.npmjs.com/package/migration-preflight"><img src="https://img.shields.io/npm/v/migration-preflight.svg?label=migration-preflight" alt="migration-preflight npm version"></a>
-<a href="https://www.npmjs.com/package/@migration-preflight/sqlite"><img src="https://img.shields.io/npm/v/@migration-preflight/sqlite.svg?label=sqlite" alt="sqlite npm version"></a>
-<a href="https://www.npmjs.com/package/@migration-preflight/postgres"><img src="https://img.shields.io/npm/v/@migration-preflight/postgres.svg?label=postgres" alt="postgres npm version"></a>
+<a href="https://www.npmjs.com/package/migration-preflight" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/v/migration-preflight.svg?label=migration-preflight" alt="migration-preflight npm version"></a>
+<a href="https://www.npmjs.com/package/@migration-preflight/sqlite" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/v/@migration-preflight/sqlite.svg?label=sqlite" alt="sqlite npm version"></a>
+<a href="https://www.npmjs.com/package/@migration-preflight/postgres" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/v/@migration-preflight/postgres.svg?label=postgres" alt="postgres npm version"></a>
 <br/>
-<a href="https://npm-stat.com/charts.html?package=migration-preflight"><img src="https://img.shields.io/npm/dm/migration-preflight.svg?label=migration-preflight" alt="migration-preflight npm downloads"></a>
-<a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fsqlite"><img src="https://img.shields.io/npm/dm/@migration-preflight/sqlite.svg?label=sqlite" alt="sqlite npm downloads"></a>
-<a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fpostgres"><img src="https://img.shields.io/npm/dm/@migration-preflight/postgres.svg?label=postgres" alt="postgres npm downloads"></a>
+<a href="https://npm-stat.com/charts.html?package=migration-preflight" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/dm/migration-preflight.svg?label=migration-preflight" alt="migration-preflight npm downloads"></a>
+<a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fsqlite" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/dm/@migration-preflight/sqlite.svg?label=sqlite" alt="sqlite npm downloads"></a>
+<a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fpostgres" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/dm/@migration-preflight/postgres.svg?label=postgres" alt="postgres npm downloads"></a>
 
 </div>
 
@@ -70,12 +70,12 @@ ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
 
 The same test also catches:
 
-| Break                                                                      | Caught by                |
-| -------------------------------------------------------------------------- | ------------------------ |
-| Rows block the migration: a unique index, a type change, a new foreign key | the replay throws        |
-| A row is gone                                                              | `hasRow`                 |
-| A row has wrong values                                                     | `getRow`                 |
-| A reference points nowhere                                                 | `foreignKeyViolations()` |
+| Break                                                                      | Caught by                               |
+| -------------------------------------------------------------------------- | --------------------------------------- |
+| Rows block the migration: a unique index, a type change, a new foreign key | the replay throws, naming the migration |
+| A row is gone                                                              | checked after every migration           |
+| A row has wrong values                                                     | `run.getRow`                            |
+| A reference points nowhere                                                 | checked after the last migration        |
 
 Each blocked case, with its fix:
 [How-to](./docs/migration-preflight/how-to.md#fix-a-migration-blocked-by-existing-rows).
@@ -87,27 +87,35 @@ pnpm add -D migration-preflight @migration-preflight/sqlite
 ```
 
 ```ts
-import { join } from "node:path";
-import type { SqlStatement } from "migration-preflight";
-import { createNodeSqliteMigrationDatabase } from "@migration-preflight/sqlite"; // or -postgres
-import { MigrationChain, renderInsert } from "migration-preflight";
-import { drizzleFileSource } from "migration-preflight/sources"; // or prismaFileSource, sqlFileSource
+// migrations.test.ts
+import { sqlite } from "@migration-preflight/sqlite"; // or postgres() from -postgres
+import { preflight } from "migration-preflight";
+import { fromFolder } from "migration-preflight/sources";
+import { expect, it } from "vitest";
 
-const migrations = drizzleFileSource(join(import.meta.dirname, "out"));
-const chain = new MigrationChain(createNodeSqliteMigrationDatabase(), migrations);
+it("existing users survive every migration", async () => {
+  const run = await preflight({
+    database: sqlite(),
+    migrations: fromFolder("drizzle"), // Drizzle, Prisma or plain SQL, detected
+    seeds: { "0000_create_users": { users: [{ id: "u1", email: "a@b.com" }] } },
+  });
 
-// Seed a row after the first migration, then check it survives every later one.
-const seedsByTag = new Map<string, readonly SqlStatement[]>([
-  [
-    "0000_create_users", // match your own first migration's tag
-    [{ sql: renderInsert("users", { id: "u1", email: "a@b.com" }), params: [] }],
-  ],
-]);
-
-await chain.applyAll((migration) => seedsByTag.get(migration.tag) ?? []);
-
-await chain.hasRow("users", "u1"); // true, the row survived the whole history
+  expect(await run.getRow("users", "u1")).toMatchObject({ email: "a@b.com" });
+});
 ```
+
+Each seeded row is checked after every later migration. A failure names the migration at fault:
+
+```
+users#u1, seeded after 0000_create_users, is gone after 0003_rebuild_users
+0004_add_users_email_unique failed on statement 1 of 1: could not create unique index "users_email_unique"
+```
+
+Copy a real one:
+[a first test on SQLite](./packages/migration-preflight-sqlite/examples/migrations.integration.test.ts),
+or
+[a fuller history on Postgres](./packages/migration-preflight-postgres/examples/advanced.integration.test.ts),
+with related tables, a backfill and a unique index.
 
 Step by step: [Tutorial](./docs/migration-preflight/tutorial.md), 10 minutes.
 

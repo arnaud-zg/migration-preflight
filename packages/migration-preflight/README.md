@@ -85,27 +85,27 @@ pnpm add -D migration-preflight @migration-preflight/sqlite
 ```
 
 ```ts
-import { join } from "node:path";
-import type { SqlStatement } from "migration-preflight";
-import { createNodeSqliteMigrationDatabase } from "@migration-preflight/sqlite"; // or -postgres
-import { MigrationChain, renderInsert } from "migration-preflight";
-import { drizzleFileSource } from "migration-preflight/sources"; // or prismaFileSource, sqlFileSource
+import { sqlite } from "@migration-preflight/sqlite"; // or postgres() from -postgres
+import { preflight } from "migration-preflight";
+import { fromFolder } from "migration-preflight/sources";
+import { expect, it } from "vitest";
 
-const migrations = drizzleFileSource(join(import.meta.dirname, "out"));
-const chain = new MigrationChain(createNodeSqliteMigrationDatabase(), migrations);
+it("existing users survive every migration", async () => {
+  const run = await preflight({
+    database: sqlite(),
+    migrations: fromFolder("drizzle"), // Drizzle, Prisma or plain SQL, detected
+    seeds: { "0000_create_users": { users: [{ id: "u1", email: "a@b.com" }] } },
+  });
 
-// Seed a row after the first migration, then check it survives every later one.
-const seedsByTag = new Map<string, readonly SqlStatement[]>([
-  [
-    "0000_create_users", // match your own first migration's tag
-    [{ sql: renderInsert("users", { id: "u1", email: "a@b.com" }), params: [] }],
-  ],
-]);
-
-await chain.applyAll((migration) => seedsByTag.get(migration.tag) ?? []);
-
-await chain.hasRow("users", "u1"); // true, the row survived the whole history
+  expect(await run.getRow("users", "u1")).toMatchObject({ email: "a@b.com" });
+});
 ```
+
+Each seeded row is checked after every later migration, and a failure names the migration at fault.
+Copy a real one:
+[a first test on SQLite](https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight-sqlite/examples/migrations.integration.test.ts)
+or
+[a fuller history on Postgres](https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight-postgres/examples/advanced.integration.test.ts).
 
 Step by step:
 [Tutorial](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/tutorial.md),

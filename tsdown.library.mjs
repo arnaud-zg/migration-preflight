@@ -9,6 +9,8 @@ import { defineLibraryConfig as defineSharedConfig } from "@arnaud-zg/configs/ts
  */
 export const defineLibraryConfig = (options) =>
   defineSharedConfig({
+    // ESM only, pinned here so a change to the shared config can never add a CommonJS build.
+    format: ["esm"],
     minify: {
       compress: { keepNames: { function: true, class: true } },
       mangle: { keepNames: true },

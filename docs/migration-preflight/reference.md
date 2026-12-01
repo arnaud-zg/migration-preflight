@@ -24,6 +24,52 @@ version your project already uses. Only the `./drizzle` subpath needs them.
 
 ## `migration-preflight` API
 
+### `preflight`
+
+```ts
+function preflight(options: PreflightOptions): Promise<PreflightRun>;
+
+interface PreflightOptions {
+  database: MigrationDatabase; // sqlite() or postgres()
+  migrations: readonly Migration[]; // fromFolder(dir)
+  seeds?: Seeds; // { [tag]: { [table]: SeedRow[] } }
+  keys?: Readonly<Record<string, string>>; // { [table]: keyColumn }, default "id"
+}
+
+interface PreflightRun {
+  getRow(table: string, key: SqlValue): Promise<SqlRow | undefined>;
+  hasRow(table: string, key: SqlValue): Promise<boolean>;
+  query(sql: string, params?: readonly SqlValue[]): Promise<SqlRow[]>;
+}
+```
+
+In order, `preflight`:
+
+1. checks every seed tag names a migration (suggesting the closest one) and every seed row carries
+   its key, before running anything;
+2. runs every migration in one transaction, inserting each tag's seeds right after it;
+3. after each migration, checks every seeded row whose table still reads is still there;
+4. after the last one, checks every seeded table still reads, then foreign key integrity.
+
+| Type         | Shape                                                                    |
+| ------------ | ------------------------------------------------------------------------ |
+| `SeedRow`    | `Readonly<Record<string, SqlValue \| undefined>>`, `undefined` = default |
+| `SeedTables` | `Readonly<Record<string, readonly SeedRow[]>>`, by table                 |
+| `Seeds`      | `Readonly<Record<string, SeedTables>>`, by migration tag                 |
+
+Identifiers are double-quoted and values bound as parameters, so a reserved word (Postgres's `user`)
+works as a table name.
+
+### Errors
+
+| Class                  | Thrown when                                                       | Carries                                                |
+| ---------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ |
+| `MigrationFailedError` | the database refuses a migration statement                        | `migration`, `statement`, `statements`, `sql`, `cause` |
+| `PreflightError`       | a seed is lost, unknown, keyless or refused; a foreign key breaks | `message`, and `cause` for a refused seed              |
+
+`MigrationChain` throws `MigrationFailedError` too. Every message is listed in
+[How-to § Read a failed preflight](./how-to.md#read-a-failed-preflight).
+
 ### `MigrationChain`
 
 ```ts
@@ -93,6 +139,7 @@ Every operation may be sync or async, so one `MigrationChain` drives both a sync
 
 | Export                           | Signature                                                        |
 | -------------------------------- | ---------------------------------------------------------------- |
+| `fromFolder(dir)`                | `(dir: string) => Migration[]`, detects Drizzle, Prisma or SQL   |
 | `drizzleFileSource`              | `MigrationSource`, reads a Drizzle `out/` directory              |
 | `loadMigrationsFromDisk(outDir)` | `(outDir: string) => Migration[]`, same, named directly          |
 | `prismaFileSource`               | `MigrationSource`, reads a Prisma `prisma/migrations/` directory |
@@ -104,8 +151,11 @@ Any other migration tool isn't a bundled export: write your own `MigrationSource
 
 ## `@migration-preflight/sqlite` API
 
+`sqlite` and `createNodeSqliteMigrationDatabase` are the same function.
+
 | Export                                                         | From        |
 | -------------------------------------------------------------- | ----------- |
+| `sqlite(): MigrationDatabase`                                  | `.`         |
 | `createNodeSqliteMigrationDatabase(): MigrationDatabase`       | `.`         |
 | `runDrizzleBetterSqliteMigrations({ migrationsFolder }): void` | `./drizzle` |
 
@@ -114,8 +164,11 @@ Any other migration tool isn't a bundled export: write your own `MigrationSource
 
 ## `@migration-preflight/postgres` API
 
+`postgres` and `createPgliteMigrationDatabase` are the same function.
+
 | Export                                                                     | From        |
 | -------------------------------------------------------------------------- | ----------- |
+| `postgres(client?: PGlite): MigrationDatabase`                             | `.`         |
 | `createPgliteMigrationDatabase(client?: PGlite): MigrationDatabase`        | `.`         |
 | `runDrizzlePgliteMigrations({ migrationsFolder, client? }): Promise<void>` | `./drizzle` |
 
