@@ -52,7 +52,7 @@ GitHub Actions runs [`ship.yml`](../../.github/workflows/ship.yml), written by `
 Start it yourself, with **dry-run** to only look:
 
 ```sh
-gh workflow run ship.yml --ref main -f environment=nightly -f dry-run=true
+gh workflow run ship.yml --ref main -f destination=nightly -f dry-run=true
 ```
 
 | Environment                      | Branch | npm gets                                       |
