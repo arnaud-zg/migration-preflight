@@ -1,5 +1,13 @@
 # migration-preflight
 
+## 0.4.1
+
+### Patch Changes
+
+- [#54](https://github.com/arnaud-zg/migration-preflight/pull/54) [`c1fb13b`](https://github.com/arnaud-zg/migration-preflight/commit/c1fb13b409213a61ea688b04379c87d6ea05cb64) Thanks [@arnaud-zg](https://github.com/arnaud-zg)! - The README links its docs with one table of the four pages, the same in every package.
+
+- [#53](https://github.com/arnaud-zg/migration-preflight/pull/53) [`23fae0f`](https://github.com/arnaud-zg/migration-preflight/commit/23fae0f4a4a7b0f9d02a63f08901245093f54f00) Thanks [@arnaud-zg](https://github.com/arnaud-zg)! - Ship with shiplane 0.6.0-rc.6.
+
 ## 0.4.0
 
 ### Minor Changes
