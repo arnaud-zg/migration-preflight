@@ -4,7 +4,8 @@
     {
       "folder": "docs/migration-preflight",
       "index": "../README.md",
-      "examples": "packages/migration-preflight-sqlite/examples"
+      "examples": "packages/migration-preflight-sqlite/examples",
+      "readme": "packages/migration-preflight/README.md"
     },
     {
       "folder": "docs/contributing",

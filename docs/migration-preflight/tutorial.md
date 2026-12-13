@@ -1,7 +1,9 @@
 [🏠 Home](../../README.md) · [📚 Docs](../README.md) · `migration-preflight`: **🚀 Tutorial** ·
 [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · [💡 Explanation](./explanation.md)
 
-# 🚀 Tutorial: prove a row survives your migrations
+# 🚀 Tutorial
+
+**Prove a row survives your migrations.**
 
 New here? Do this once, in order: 5 steps, about 10 minutes.
 

@@ -2,10 +2,15 @@
 [🚀 Tutorial](./tutorial.md) · [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · **💡
 Explanation**
 
-# 💡 Explanation: `migration-preflight`
+# 💡 Explanation
 
-Why the library works the way it does. How the repo is built and released:
-[Contributing explanation](../contributing/explanation.md).
+Find the migration that breaks on real data while your tests run, not in production, the way a fire
+drill finds the blocked exit before the fire. Every migration runs with rows already in place,
+because a migration can pass on an empty database and still fail on a full one. The core knows no
+database: you install the adapter for the one you test, Postgres or SQLite, and each one behaves
+like that database does in production.
+
+How the repo is built and released: [Contributing explanation](../contributing/explanation.md).
 
 ## A migration can pass on an empty database and break on real data
 
