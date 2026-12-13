@@ -1,10 +1,13 @@
 [🏠 Home](../../README.md) · [📚 Docs](../README.md) · Contributing: [🛠️ How-to](./how-to.md) ·
 [📖 Reference](./reference.md) · **💡 Explanation**
 
-# 💡 Explanation: Contributing
+# 💡 Explanation
 
-Why the repo is built and released the way it is. Why the library works the way it does:
-[Explanation](../migration-preflight/explanation.md).
+This page is for you if you change the repository itself, not use the library. It explains why the
+repository publishes three packages, how one version covers them all, and why the examples in the
+docs are run by tests instead of pasted.
+
+Why the library works the way it does: [Explanation](../migration-preflight/explanation.md).
 
 ## The repo holds three published packages
 

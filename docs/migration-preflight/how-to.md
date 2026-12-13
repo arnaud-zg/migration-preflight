@@ -2,7 +2,7 @@
 [🚀 Tutorial](./tutorial.md) · **🛠️ How-to** · [📖 Reference](./reference.md) ·
 [💡 Explanation](./explanation.md)
 
-# 🛠️ How-to guides: `migration-preflight`
+# 🛠️ How-to guides
 
 Short recipes, one task each. Every function they use is in the [Reference](./reference.md); every
 example they link runs in this repo's tests.
@@ -145,10 +145,13 @@ the column while copying the rows, as the SQLite
 [examples/required-column.ts](../../packages/migration-preflight-sqlite/examples/required-column.ts)
 does.
 
-No real value to backfill yet? Don't invent one: a guess or an empty string passes `NOT NULL` and
-makes the column lie. Add the column nullable and ship code that always writes it. Fill the old
-rows, then set `NOT NULL` in a later migration. The test seeds a row without a value, so it fails if
-you set `NOT NULL` too early.
+No real value to backfill yet? **Don't invent one**: a guess or an empty string passes `NOT NULL`
+and makes the column lie. Ship it in two migrations instead:
+
+1. Add the column nullable, and ship code that always writes it.
+2. Fill the old rows, then set `NOT NULL` in a later migration.
+
+The test seeds a row without a value, so it fails if you set `NOT NULL` too early.
 
 ## Seed many rows
 

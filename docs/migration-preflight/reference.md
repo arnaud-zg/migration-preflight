@@ -2,7 +2,7 @@
 [🚀 Tutorial](./tutorial.md) · [🛠️ How-to](./how-to.md) · **📖 Reference** ·
 [💡 Explanation](./explanation.md)
 
-# 📖 Reference: `migration-preflight`
+# 📖 Reference
 
 Every export of the three packages, with its signature. Source: each package's `src/index.ts`,
 `src/sources.ts` and `src/drizzle.ts`; the examples that call them are in

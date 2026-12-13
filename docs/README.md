@@ -2,7 +2,7 @@
 
 # 📚 Documentation
 
-Find migrations that break on real data when your tests run, not in production.
+**Find migrations that break on real data when your tests run, not in production.**
 
 A migration that works on an empty database can be blocked by real rows, or leave them corrupted.
 migration-preflight replays your history against SQLite or Postgres with rows seeded in between, so
