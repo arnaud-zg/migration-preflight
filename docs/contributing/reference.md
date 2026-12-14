@@ -69,14 +69,16 @@ needs a `--minor` that says so. Any changeset bumps all three packages to the sa
 For each published package. Why: see
 [Explanation](./explanation.md#the-packages-are-written-to-be-found).
 
-| Where                      | Rule                                                                                          |
-| -------------------------- | --------------------------------------------------------------------------------------------- |
-| `description`              | One plain sentence, under 160 characters: what it does and the database or tool it works with |
-| `keywords`                 | 3 to 7 tags with a big community (`database`, `migration`, `testing`, `drizzle`...)           |
-| `homepage`, `repository`   | The package's README on GitHub, and `directory: packages/<folder>`                            |
-| README, top                | The problem in the reader's words, then one picture of the result                             |
-| README, first code example | Complete, `import` lines included                                                             |
-| Root README                | One line per package, linking to its README. Details stay in the package README               |
+| Where                      | Rule                                                                                                                                                                                                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`              | One plain sentence, under 160 characters: what it does and the database or tool it works with                                                                                                                                                         |
+| `keywords`                 | 3 to 7 tags with a big community (`database`, `migration`, `testing`, `drizzle`...)                                                                                                                                                                   |
+| `homepage`, `repository`   | The package's README on GitHub, and `directory: packages/<folder>`                                                                                                                                                                                    |
+| README, header             | `# <emoji> <name>`, then one centred block: the License, TypeScript, ESM and Node badges, then a Library / Version / Downloads table. The main package lists its whole family, a plugin the main package and itself. No other picture, no stats chart |
+| README, top                | The problem in the reader's words, then one picture of the result                                                                                                                                                                                     |
+| README, first code example | Complete, `import` lines included                                                                                                                                                                                                                     |
+| README, end                | `## 📚 Documentation` is the last section: an "If you want to… / Read" table linking the docs, then `📜 Changelog`                                                                                                                                    |
+| Root README                | One line per package, linking to its README. Details stay in the package README                                                                                                                                                                       |
 
 ## Link rules
 
