@@ -1,5 +1,12 @@
 # migration-preflight
 
+## 0.4.2
+
+### Patch Changes
+
+- [#56](https://github.com/arnaud-zg/migration-preflight/pull/56) [`aafdaad`](https://github.com/arnaud-zg/migration-preflight/commit/aafdaadf945f671d385362d587fefd67444ff069) Thanks [@arnaud-zg](https://github.com/arnaud-zg)! - The README opens with the same badges and family table as every package, and ends with its
+  documentation and changelog.
+
 ## 0.4.1
 
 ### Patch Changes
