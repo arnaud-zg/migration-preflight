@@ -1,30 +1,21 @@
 # 🐘 @migration-preflight/postgres
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/assets/icon.png" width="128" height="128" alt="migration-preflight logo" />
-</p>
-
-<div align="center">
-  <b>Test Postgres migrations against real data, no Docker, no external server.</b>
-</div>
-
----
-
 <div align="center">
 
-<!-- Badges -->
+<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+<img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22">
 
-<a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-<a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript"></a>
-<a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22"></a>
-<img src="https://img.shields.io/badge/PGlite-no%20Docker-336791" alt="Backed by PGlite, no Docker needed">
-<br/>
-<a href="https://www.npmjs.com/package/@migration-preflight/postgres"><img src="https://img.shields.io/npm/v/@migration-preflight/postgres.svg" alt="npm version"></a>
-<a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fpostgres"><img src="https://img.shields.io/npm/dm/@migration-preflight/postgres.svg" alt="npm downloads"></a>
+<table>
+<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight/README.md"><code>migration-preflight</code></a></td><td><a href="https://www.npmjs.com/package/migration-preflight"><img src="https://img.shields.io/npm/v/migration-preflight.svg?label=npm" alt="migration-preflight npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=migration-preflight"><img src="https://img.shields.io/npm/dm/migration-preflight.svg?label=downloads" alt="migration-preflight npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight-postgres/README.md"><code>@migration-preflight/postgres</code></a></td><td><a href="https://www.npmjs.com/package/@migration-preflight/postgres"><img src="https://img.shields.io/npm/v/@migration-preflight/postgres.svg?label=npm" alt="@migration-preflight/postgres npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@migration-preflight/postgres"><img src="https://img.shields.io/npm/dm/@migration-preflight/postgres.svg?label=downloads" alt="@migration-preflight/postgres npm downloads"></a></td></tr>
+</table>
 
 </div>
 
----
+**Test Postgres migrations against real data, no Docker, no external server.**
 
 The Postgres driver for
 [`migration-preflight`](https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight/README.md).
@@ -117,21 +108,6 @@ for why, and how this package's own test suite works around it.
 
 _`@migration-preflight/postgres` isn't linked above: that's this package._
 
-## 📚 Documentation
-
-- 🚀
-  **[Tutorial](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/tutorial.md)**:
-  seed a row, run a migration, prove it survives.
-- 🛠️
-  **[How-to guides](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md)**:
-  task recipes.
-- 📖
-  **[Reference](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/reference.md)**:
-  every export and signature.
-- 💡
-  **[Explanation](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/explanation.md)**:
-  design rationale.
-
 ## Contributing
 
 ```bash
@@ -143,3 +119,13 @@ pnpm --filter @migration-preflight/postgres lint           # eslint
 ## License
 
 MIT
+
+## 📚 Documentation
+
+| If you want to…                  | Read                                                                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| learn by doing, from scratch     | 🚀 [Tutorial](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/tutorial.md)                |
+| get a specific task done         | 🛠️ [How-to guides](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md)             |
+| look up a command, field or rule | 📖 [Reference](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/reference.md)              |
+| understand why it works this way | 💡 [Explanation](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/explanation.md)          |
+| see what changed in each release | 📜 [Changelog](https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight-postgres/CHANGELOG.md) |
