@@ -39,7 +39,7 @@ directly.
    ```sh
    git checkout main && git pull
    pnpm shiplane status   # what is pending, per package
-   pnpm release           # opens the release PR
+   pnpm release           # asks which step: pick production to open the release PR
    ```
 
 3. Merge it, then run `pnpm release` again on `main`. It tags each bumped package, publishes it to
@@ -52,14 +52,14 @@ GitHub Actions runs [`ship.yml`](../../.github/workflows/ship.yml), written by `
 Start it yourself, with **dry-run** to only look:
 
 ```sh
-gh workflow run ship.yml --ref main -f destination=nightly -f dry-run=true
+gh workflow run ship.yml --ref main -f destination=npm/production -f dry-run=true
 ```
 
-| Environment                      | Branch | npm gets                                       |
-| -------------------------------- | ------ | ---------------------------------------------- |
-| `snapshot`                       | any    | `<next>-<branch>.<sha>`, no tag kept           |
-| `nightly`, `alpha`, `beta`, `rc` | `main` | `<next>-<channel>.<n>` under that tag          |
-| `latest`                         | `main` | the merged release PR's version under `latest` |
+| Destination                                      | Branch | npm gets                                                     |
+| ------------------------------------------------ | ------ | ------------------------------------------------------------ |
+| `npm/nightly`, `npm/alpha`, `npm/beta`, `npm/rc` | `main` | `<next>-<step>.<n>` under that tag, changesets kept          |
+| `npm/production`                                 | `main` | the merged release PR's version under `latest`               |
+| `npm/try`                                        | any    | `<next>-<branch>.<sha>` under the branch's name, no tag kept |
 
 One-time setup, from your own terminal (npm asks for 2FA): trust the workflow for each package, so
 it publishes with no token.
