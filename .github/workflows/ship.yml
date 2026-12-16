@@ -44,11 +44,13 @@ jobs:
       group: ship-${{ inputs.destination }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5
+      - name: Download the repository at ${{ inputs.ref || github.ref_name }}
+        uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
-      - uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@219bf4ee5ea48f40fcae677aad07c8f694ae8338 # shiplane@0.6.0-rc.16
+      - name: ${{ inputs.dry-run && 'Only show what would ship' || 'Check, then ship' }} to ${{ inputs.destination }}
+        uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@a2b017a2417411385a533f6b2feea8c7d529906f # shiplane@0.6.0-rc.24
         with:
           units: ${{ inputs.units }}
           destination: ${{ inputs.destination }}
