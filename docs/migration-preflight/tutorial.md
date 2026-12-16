@@ -3,65 +3,71 @@
 
 # 🚀 Tutorial
 
-**Prove a row survives your migrations.**
+**Catch a migration that breaks on existing users, then fix it.**
 
 New here? Do this once, in order: 5 steps, about 10 minutes.
 
 You will:
 
-1. replay a two-migration Drizzle history on SQLite, with a row seeded after the first one;
-2. see the test pass, because the second migration keeps the row;
-3. break the second migration and see the same test catch the lost row.
+1. write a test that has users in place while a two-migration Drizzle history runs on Postgres;
+2. see it fail, because the second migration is blocked by a user;
+3. rewrite that migration and see the same test pass.
 
 ## Before you start
 
-- Node 22.13 or later, where `node:sqlite` needs no flag: `node --version`.
+- Node 22 or later: `node --version`.
 - An empty folder with a `package.json` that has `"type": "module"`.
+
+Postgres runs inside the test, so there is no server or Docker to set up.
 
 ## 1. Install the packages
 
 ```sh
-npm install --save-dev migration-preflight @migration-preflight/sqlite vitest
+npm install --save-dev migration-preflight @migration-preflight/postgres vitest
 ```
 
 ## 2. Add the migrations
 
-Copy the `examples/drizzle` folder, which starts with
-[examples/drizzle/0000_create_users.sql](../../packages/migration-preflight-sqlite/examples/drizzle/0000_create_users.sql),
-into your folder as `out/`. It is what `drizzle-kit generate` writes:
+Copy the `examples/drizzle-required-column` folder, which starts with
+[0000_create_users.sql](../../packages/migration-preflight-postgres/examples/drizzle-required-column/0000_create_users.sql),
+into your folder as `drizzle/`. It has the layout `drizzle-kit generate` writes:
 
 ```
-out/
+drizzle/
 ├── meta/_journal.json
-├── 0000_create_users.sql   CREATE TABLE users (id text PRIMARY KEY, email text NOT NULL);
-└── 0001_add_users_bio.sql  ALTER TABLE users ADD COLUMN bio text;
+├── 0000_create_users.sql  CREATE TABLE "users" ("id" text PRIMARY KEY NOT NULL, "email" text NOT NULL);
+└── 0001_add_name.sql      ALTER TABLE "users" ADD COLUMN "name" text NOT NULL;
 ```
 
 ## 3. Write the test
 
-Save this as `preflight.test.ts`. It is the first test of
-[examples/migrations.integration.test.ts](../../packages/migration-preflight-sqlite/examples/migrations.integration.test.ts),
-which this repo's tests run.
+Save this as `migrations.test.ts`:
 
 ```ts
-import { sqlite } from "@migration-preflight/sqlite";
+import { postgres } from "@migration-preflight/postgres";
 import { preflight } from "migration-preflight";
 import { fromFolder } from "migration-preflight/sources";
 import { expect, it } from "vitest";
 
-it("keeps an existing user through every later migration", async () => {
+it("every user has a name", async () => {
   const run = await preflight({
-    database: sqlite(),
-    migrations: fromFolder("out"),
-    seeds: { "0000_create_users": { users: [{ id: "u1", email: "a@b.com" }] } },
+    database: postgres(),
+    migrations: fromFolder("drizzle"),
+    seeds: {
+      // Ada signs up before the name exists
+      "0000_create_users": { users: [{ id: "u1", email: "ada@b.com" }] },
+      // Bob signs up after, with a name
+      "0001_add_name": { users: [{ id: "u2", email: "bob@b.com", name: "Bob" }] },
+    },
   });
 
-  expect(await run.getRow("users", "u1")).toEqual({ id: "u1", email: "a@b.com", bio: null });
+  expect(await run.getRow("users", "u1")).toMatchObject({ name: "ada" });
+  expect(await run.getRow("users", "u2")).toMatchObject({ name: "Bob" });
 });
 ```
 
-`preflight` runs every migration in order, inserts `u1` right after `0000_create_users`, and checks
-after each later migration that `u1` is still there. `getRow` then reads it back, `bio` included.
+`preflight` runs every migration in order and plants each seed right after the migration it is named
+after. `getRow` then reads each user back.
 
 ## 4. Run it
 
@@ -69,44 +75,47 @@ after each later migration that `u1` is still there. `getRow` then reads it back
 npx vitest run
 ```
 
-You should see:
+It fails, and names the migration to fix:
+
+```
+0001_add_name failed on statement 1 of 1: column "name" of relation "users" contains null values
+```
+
+Ada was there before the column, so she has no name. On an empty database this migration passes.
+
+## 5. Rewrite the migration
+
+Replace the content of `drizzle/0001_add_name.sql` with three steps: add the column as optional,
+fill it from the email, then make it required.
+
+```sql
+ALTER TABLE "users" ADD COLUMN "name" text;
+--> statement-breakpoint
+-- ada@b.com becomes ada
+UPDATE "users" SET "name" = split_part("email", '@', 1);
+--> statement-breakpoint
+ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
+```
+
+Run `npx vitest run` again. You should see:
 
 ```
  Test Files  1 passed (1)
       Tests  1 passed (1)
 ```
 
-Adding the `bio` column kept `u1`.
-
-## 5. Break the second migration
-
-Replace `out/0001_add_users_bio.sql` with a migration that rebuilds the table, as
-[examples/drizzle-drops-users](../../packages/migration-preflight-sqlite/examples/drizzle-drops-users/0001_rebuild_users.sql)
-does:
-
-```sql
-DROP TABLE users;
---> statement-breakpoint
-CREATE TABLE users (id text PRIMARY KEY, email text NOT NULL, bio text);
-```
-
-Run `npx vitest run` again. You should see:
-
-```
- FAIL  preflight.test.ts > keeps an existing user through every later migration
-PreflightError: users#u1, seeded after 0000_create_users, is gone after 0001_add_users_bio
-```
-
-The migration applied without an error, and the row is gone. The test names the row and the
-migration that lost it. An empty database would never show it.
+Ada is named `ada`, and Bob keeps `Bob`. This repo's tests run both versions, in
+[examples/required-column.integration.test.ts](../../packages/migration-preflight-postgres/examples/required-column.integration.test.ts).
 
 ## Next
 
 - Read a Prisma or plain SQL folder instead:
   [How-to](./how-to.md#read-prisma-or-plain-sql-migrations).
-- Test against Postgres: [How-to](./how-to.md#test-against-postgres).
+- Test on SQLite: start from
+  [examples/migrations.integration.test.ts](../../packages/migration-preflight-sqlite/examples/migrations.integration.test.ts),
+  which also catches a migration that loses a row.
 - Seed many rows: [How-to](./how-to.md#seed-many-rows).
-- Fix a migration that existing rows block:
+- Fix the other migrations that existing rows block:
   [How-to](./how-to.md#fix-a-migration-blocked-by-existing-rows).
 - Test a fuller history, with related tables and a backfill:
   [How-to](./how-to.md#test-a-fuller-history).

@@ -48,25 +48,53 @@ users already there:
 ALTER TABLE "users" ADD COLUMN "name" text NOT NULL;
 ```
 
-Seed one user before it, and your test fails first, locally or in CI:
+This test has a user in place first. Each seed is planted right after the migration it is named
+after:
+
+```ts
+// migrations.test.ts
+import { postgres } from "@migration-preflight/postgres";
+import { preflight } from "migration-preflight";
+import { fromFolder } from "migration-preflight/sources";
+import { expect, it } from "vitest";
+
+it("every user has a name", async () => {
+  const run = await preflight({
+    database: postgres(),
+    migrations: fromFolder("drizzle"),
+    seeds: {
+      // Ada signs up before the name exists
+      "0000_create_users": { users: [{ id: "u1", email: "ada@b.com" }] },
+      // Bob signs up after, with a name
+      "0001_add_name": { users: [{ id: "u2", email: "bob@b.com", name: "Bob" }] },
+    },
+  });
+
+  expect(await run.getRow("users", "u1")).toMatchObject({ name: "ada" });
+  expect(await run.getRow("users", "u2")).toMatchObject({ name: "Bob" });
+});
+```
+
+It fails, locally or in CI, before production does:
 
 ```
-error: column "name" of relation "users" contains null values
+0001_add_name failed on statement 1 of 1: column "name" of relation "users" contains null values
 ```
 
-The fix is to move the data first: add the column nullable, backfill it from real data, then make it
-required.
-[examples/required-column.ts](./packages/migration-preflight-postgres/examples/required-column.ts)
-tests both versions.
+Rewrite the migration: add the column as optional, fill it from the email, then make it required.
 
 ```sql
 ALTER TABLE "users" ADD COLUMN "name" text;
 --> statement-breakpoint
-UPDATE "users" SET "name" = "profiles"."display_name"
-  FROM "profiles" WHERE "profiles"."user_id" = "users"."id";
+-- ada@b.com becomes ada
+UPDATE "users" SET "name" = split_part("email", '@', 1);
 --> statement-breakpoint
 ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
 ```
+
+Run the test again and it passes: Ada is named `ada`, Bob keeps `Bob`.
+[examples/required-column.integration.test.ts](./packages/migration-preflight-postgres/examples/required-column.integration.test.ts)
+runs both versions.
 
 The same test also catches:
 
@@ -83,26 +111,12 @@ Each blocked case, with its fix:
 ## ⚡ Quick start
 
 ```sh
-pnpm add -D migration-preflight @migration-preflight/sqlite
+pnpm add -D migration-preflight @migration-preflight/postgres
 ```
 
-```ts
-// migrations.test.ts
-import { sqlite } from "@migration-preflight/sqlite"; // or postgres() from -postgres
-import { preflight } from "migration-preflight";
-import { fromFolder } from "migration-preflight/sources";
-import { expect, it } from "vitest";
-
-it("existing users survive every migration", async () => {
-  const run = await preflight({
-    database: sqlite(),
-    migrations: fromFolder("drizzle"), // Drizzle, Prisma or plain SQL, detected
-    seeds: { "0000_create_users": { users: [{ id: "u1", email: "a@b.com" }] } },
-  });
-
-  expect(await run.getRow("users", "u1")).toMatchObject({ email: "a@b.com" });
-});
-```
+Save the [test above](#-what-it-catches-migrations-that-break-on-real-data) as `migrations.test.ts`,
+with your own folder, tables and rows. `fromFolder` reads Drizzle, Prisma or plain SQL. On SQLite,
+install `@migration-preflight/sqlite` and use `sqlite()` instead of `postgres()`.
 
 Each seeded row is checked after every later migration. A failure names the migration at fault:
 

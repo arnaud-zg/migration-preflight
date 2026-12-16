@@ -53,7 +53,15 @@ import { runDrizzlePgliteMigrations } from "@migration-preflight/postgres/drizzl
 
 ## Usage
 
-Works with any migration folder, Drizzle, Prisma or plain SQL:
+A required column with no default applies to an empty table, then is blocked in production by the
+users already there:
+
+```sql
+ALTER TABLE "users" ADD COLUMN "name" text NOT NULL;
+```
+
+This test has a user in place first. Each seed is planted right after the migration it is named
+after:
 
 ```ts
 import { postgres } from "@migration-preflight/postgres";
@@ -61,18 +69,45 @@ import { preflight } from "migration-preflight";
 import { fromFolder } from "migration-preflight/sources";
 import { expect, it } from "vitest";
 
-it("existing users survive every migration", async () => {
+it("every user has a name", async () => {
   const run = await preflight({
     database: postgres(),
-    migrations: fromFolder("drizzle"), // Drizzle, Prisma or plain SQL, detected
-    seeds: { "0000_create_users": { users: [{ id: "u1", email: "a@b.com" }] } },
+    migrations: fromFolder("drizzle"),
+    seeds: {
+      // Ada signs up before the name exists
+      "0000_create_users": { users: [{ id: "u1", email: "ada@b.com" }] },
+      // Bob signs up after, with a name
+      "0001_add_name": { users: [{ id: "u2", email: "bob@b.com", name: "Bob" }] },
+    },
   });
 
-  expect(await run.getRow("users", "u1")).toMatchObject({ email: "a@b.com" });
+  expect(await run.getRow("users", "u1")).toMatchObject({ name: "ada" });
+  expect(await run.getRow("users", "u2")).toMatchObject({ name: "Bob" });
 });
 ```
 
-See
+It fails, locally or in CI, before production does:
+
+```
+0001_add_name failed on statement 1 of 1: column "name" of relation "users" contains null values
+```
+
+Rewrite the migration: add the column as optional, fill it from the email, then make it required.
+
+```sql
+ALTER TABLE "users" ADD COLUMN "name" text;
+--> statement-breakpoint
+-- ada@b.com becomes ada
+UPDATE "users" SET "name" = split_part("email", '@', 1);
+--> statement-breakpoint
+ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
+```
+
+Run the test again and it passes: Ada is named `ada`, Bob keeps `Bob`.
+[examples/required-column.integration.test.ts](https://github.com/arnaud-zg/migration-preflight/blob/main/packages/migration-preflight-postgres/examples/required-column.integration.test.ts)
+runs both versions.
+
+`fromFolder` works with any migration folder, Drizzle, Prisma or plain SQL. See
 [How-to § Pick a migration source](https://github.com/arnaud-zg/migration-preflight/blob/main/docs/migration-preflight/how-to.md#read-prisma-or-plain-sql-migrations)
 for what each folder layout looks like.
 

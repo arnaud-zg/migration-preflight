@@ -13,7 +13,7 @@
       "idx": 1,
       "version": "7",
       "when": 1700000001000,
-      "tag": "0001_add_users_name",
+      "tag": "0001_add_name",
       "breakpoints": true
     }
   ]

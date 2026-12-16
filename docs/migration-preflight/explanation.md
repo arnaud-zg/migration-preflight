@@ -17,7 +17,9 @@ How the repo is built and released: [Contributing explanation](../contributing/e
 An empty database has nothing in it to block a migration or to corrupt. A required column added with
 no default fails only once rows exist; a table dropped and recreated applies without an error and
 leaves the rows behind. Only rows that exist before the migration show either: plant them, migrate,
-then check them. The [Tutorial](./tutorial.md#5-break-the-second-migration) ends on the second case.
+then check them. The [Tutorial](./tutorial.md) walks through the first case;
+[examples/drizzle-drops-users](../../packages/migration-preflight-sqlite/examples/drizzle-drops-users/0001_rebuild_users.sql)
+is the second.
 
 <p align="center">
   <img src="../../assets/how-it-works.png" width="440" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI. If every row is still right, it is safe to ship." />

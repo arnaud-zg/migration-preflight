@@ -126,27 +126,55 @@ block that statement: move the data first, in the same migration, then run the t
 | Change a column's type                | a value can't convert    | clean the values, or convert with `USING`      |
 | Add a foreign key                     | orphan rows exist        | fix or delete the orphans, then add the key    |
 
-[examples/required-column.ts](../../packages/migration-preflight-postgres/examples/required-column.ts)
-tests the first row both ways: the plain `ADD COLUMN "name" text NOT NULL` fails with
-`column "name" of relation "users" contains null values`, and this version passes, with the existing
-user's `name` read from their profile:
+The first row, start to finish: `0001_add_name` runs
+`ALTER TABLE "users" ADD COLUMN "name" text NOT NULL`. Seed one user before it and one after. Each
+seed is planted right after the migration it is named after:
+
+```ts
+it("every user has a name", async () => {
+  const run = await preflight({
+    database: postgres(),
+    migrations: fromFolder("drizzle"),
+    seeds: {
+      // Ada signs up before the name exists
+      "0000_create_users": { users: [{ id: "u1", email: "ada@b.com" }] },
+      // Bob signs up after, with a name
+      "0001_add_name": { users: [{ id: "u2", email: "bob@b.com", name: "Bob" }] },
+    },
+  });
+
+  expect(await run.getRow("users", "u1")).toMatchObject({ name: "ada" });
+  expect(await run.getRow("users", "u2")).toMatchObject({ name: "Bob" });
+});
+```
+
+The test fails:
+
+```
+0001_add_name failed on statement 1 of 1: column "name" of relation "users" contains null values
+```
+
+Rewrite `0001_add_name`, and the same test passes:
 
 ```sql
 ALTER TABLE "users" ADD COLUMN "name" text;
 --> statement-breakpoint
-UPDATE "users" SET "name" = "profiles"."display_name"
-  FROM "profiles" WHERE "profiles"."user_id" = "users"."id";
+-- ada@b.com becomes ada
+UPDATE "users" SET "name" = split_part("email", '@', 1);
 --> statement-breakpoint
 ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
 ```
+
+[examples/required-column.integration.test.ts](../../packages/migration-preflight-postgres/examples/required-column.integration.test.ts)
+runs both versions.
 
 SQLite cannot add a `NOT NULL` column without a default, so its migrations rebuild the table: fill
 the column while copying the rows, as the SQLite
 [examples/required-column.ts](../../packages/migration-preflight-sqlite/examples/required-column.ts)
 does.
 
-No real value to backfill yet? **Don't invent one**: a guess or an empty string passes `NOT NULL`
-and makes the column lie. Ship it in two migrations instead:
+Nothing in your data to fill it from? **Don't invent a value**: an empty string or a placeholder
+passes `NOT NULL` and makes the column lie. Ship it in two migrations instead:
 
 1. Add the column nullable, and ship code that always writes it.
 2. Fill the old rows, then set `NOT NULL` in a later migration.

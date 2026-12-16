@@ -1,6 +1,6 @@
 ALTER TABLE "users" ADD COLUMN "name" text;
 --> statement-breakpoint
-UPDATE "users" SET "name" = "profiles"."display_name"
-  FROM "profiles" WHERE "profiles"."user_id" = "users"."id";
+-- ada@b.com becomes ada
+UPDATE "users" SET "name" = split_part("email", '@', 1);
 --> statement-breakpoint
 ALTER TABLE "users" ALTER COLUMN "name" SET NOT NULL;
