@@ -9,10 +9,7 @@ migration-preflight replays your history against SQLite or Postgres with rows se
 the break fails a test, locally or in CI. The four pages follow [Diátaxis](https://diataxis.fr/).
 
 <p align="center">
-  <picture>
-    <source media="(max-width: 600px)" srcset="../assets/how-it-works-phone.png" />
-    <img src="../assets/how-it-works.svg" width="720" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI. If every row is still right, it is safe to ship." />
-  </picture>
+  <img src="../assets/how-it-works.png" width="440" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI. If every row is still right, it is safe to ship." />
 </p>
 
 | You want to...                          | Open                                                   |
