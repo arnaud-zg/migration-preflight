@@ -36,7 +36,10 @@
 ---
 
 <p align="center">
-  <img src="assets/how-it-works.svg" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI." />
+  <picture>
+    <source media="(max-width: 600px)" srcset="assets/how-it-works-phone.png" />
+    <img src="assets/how-it-works.svg" width="800" alt="How migration-preflight works: seed rows, run the next migration, check the rows are still right, and repeat for every migration. A migration blocked by the rows, or one that corrupts them, is caught in CI. If every row is still right, it is safe to ship." />
+  </picture>
 </p>
 
 ## 🔴 What it catches: migrations that break on real data
