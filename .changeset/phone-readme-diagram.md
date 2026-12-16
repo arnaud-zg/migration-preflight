@@ -4,4 +4,4 @@
 "@migration-preflight/postgres": patch
 ---
 
-On a phone, the README diagram is a taller version you can read without zooming.
+The README diagram is now a tall one you can read on a phone without zooming.
