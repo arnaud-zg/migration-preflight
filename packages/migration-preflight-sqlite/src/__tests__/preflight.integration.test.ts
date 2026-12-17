@@ -90,6 +90,55 @@ describe("preflight on SQLite", () => {
     ).rejects.toThrow('seed tag "9999_unrelated_change" matches no migration. Tags: 0000_step');
   });
 
+  it("suggests the tag a typo meant", async () => {
+    const migrations = [
+      { idx: 0, tag: "0000_create_users", sql: createUsers },
+      { idx: 1, tag: "0001_add_posts", sql: "CREATE TABLE posts (id text)" },
+    ];
+    const seeds = { "0001_ad_post": { posts: [{ id: "p1" }] } };
+
+    await expect(preflight({ database: sqlite(), migrations, seeds })).rejects.toThrow(
+      'seed tag "0001_ad_post" matches no migration. Did you mean "0001_add_posts"?',
+    );
+  });
+
+  it("says which rows were in place when a migration is refused", async () => {
+    const migrations = history(
+      createUsers,
+      "CREATE TABLE posts (id text)",
+      "ALTER TABLE users ADD COLUMN name text NOT NULL",
+    );
+    const seeds = {
+      "0000_step": { users: [{ id: "u1" }, { id: "u2" }] },
+      "0001_step": { posts: [{ id: "p1" }] },
+    };
+
+    await expect(preflight({ database: sqlite(), migrations, seeds })).rejects.toThrow(
+      "\n  seeded rows in place: users (2), posts (1)",
+    );
+  });
+
+  it("finds the one row lost among more than a query can ask for", async () => {
+    const users = Array.from({ length: 1001 }, (_, index) => ({ id: `u${index}` }));
+    const migrations = history(createUsers, "DELETE FROM users WHERE id = 'u1000'");
+
+    await expect(
+      preflight({ database: sqlite(), migrations, seeds: { "0000_step": { users } } }),
+    ).rejects.toThrow("users#u1000, seeded after 0000_step, is gone after 0001_step");
+  });
+
+  it("lets the default apply to a column seeded as undefined", async () => {
+    const migrations = history("CREATE TABLE users (id text, role text DEFAULT 'member')");
+    const seeds = { "0000_step": { users: [{ id: "u1", role: undefined }] } };
+
+    const run = await preflight({ database: sqlite(), migrations, seeds });
+
+    expect(await run.query("SELECT role FROM users WHERE id = ?", ["u1"])).toEqual([
+      { role: "member" },
+    ]);
+    expect(await run.hasRow("users", "u2")).toBe(false);
+  });
+
   it("names the seed the database refused", async () => {
     const seeds = { "0000_step": { users: [{ id: "u1", nickname: "ada" }] } };
 
