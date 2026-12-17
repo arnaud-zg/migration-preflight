@@ -101,6 +101,50 @@ describe("preflight on SQLite", () => {
   });
 });
 
+describe("a migration with several statements and no breakpoint on SQLite", () => {
+  it("is refused, naming it, rather than passing with a DELETE that never ran", async () => {
+    const migrations = history(createUsers, "CREATE TABLE posts (id text);\nDELETE FROM users;");
+
+    await expect(preflight({ database: sqlite(), migrations, seeds: oneUser })).rejects.toThrow(
+      "0001_step failed on statement 1 of 1: SQLite runs one statement at a time, and would skip all but the first here.",
+    );
+  });
+
+  it("runs every statement of a Prisma file split at each line end, as the how-to shows", async () => {
+    const migrations = history(
+      createUsers,
+      '-- CreateTable\nCREATE TABLE "posts" (\n  "id" TEXT\n);\n\n-- Clean\nDELETE FROM "users";\n',
+    ).map((migration) => ({
+      ...migration,
+      sql: migration.sql.replaceAll(/;$/gm, ";\n--> statement-breakpoint"),
+    }));
+
+    await expect(preflight({ database: sqlite(), migrations, seeds: oneUser })).rejects.toThrow(
+      "users#u1, seeded after 0000_step, is gone after 0001_step",
+    );
+  });
+
+  it.each([
+    ["a trailing semicolon and newline", `${createUsers};\n`],
+    ["comments after it", `${createUsers}; -- done\n/* all\nof it */\n`],
+    ["comments before it", `-- CreateTable\n/* users; all */\n${createUsers};`],
+    ["a semicolon in a string", `${createUsers.slice(0, -1)} DEFAULT 'a; b')`],
+    ["a trigger, whose body has semicolons", "TRIGGER"],
+  ])("still runs one statement with %s", async (_, sql) => {
+    const trigger =
+      "CREATE TRIGGER keep AFTER INSERT ON users BEGIN UPDATE users SET email = 'x'; UPDATE users SET email = 'y'; END;";
+    const migrations = sql === "TRIGGER" ? history(createUsers, trigger) : history(sql);
+
+    const run = await preflight({
+      database: sqlite(),
+      migrations,
+      seeds: { [migrations.at(-1)?.tag ?? ""]: oneUser["0000_step"] },
+    });
+
+    expect(await run.hasRow("users", "u1")).toBe(true);
+  });
+});
+
 describe("fromFolder", () => {
   const examples = join(import.meta.dirname, "..", "..", "examples");
   const tagsIn = (folder: string) => fromFolder(join(examples, folder)).map(({ tag }) => tag);

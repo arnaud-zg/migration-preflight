@@ -51,8 +51,18 @@ ALTER TABLE users ADD COLUMN bio text;
 CREATE INDEX users_email_idx ON users (email);
 ```
 
-Without it, `node:sqlite` runs only the first statement, with no error, and PGlite throws
-`cannot insert multiple commands into a prepared statement`.
+Without it, both databases refuse the migration: SQLite would run only the first statement, and
+PGlite throws `cannot insert multiple commands into a prepared statement`.
+
+Prisma writes several statements in one file, and checks that you never edit it. Split them as you
+read them instead, since Prisma ends each one at the end of a line:
+
+```ts
+const migrations = fromFolder("prisma").map((migration) => ({
+  ...migration,
+  sql: migration.sql.replaceAll(/;$/gm, ";\n--> statement-breakpoint"),
+}));
+```
 
 ## Test against Postgres
 
