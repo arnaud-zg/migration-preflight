@@ -171,6 +171,13 @@ const readTable = async (
       );
       for (const row of found) present.add(String(row.preflight_key));
     }
+    // A column may write a key its own way (a uuid in lowercase, a numeric as 1.00), so before a row
+    // counts as gone, the database compares its key.
+    for (const row of rows) {
+      if (present.has(String(row.key))) continue;
+      const { sql, params } = selectOf(database, row);
+      if ((await database.query(sql, params)).length > 0) present.add(String(row.key));
+    }
     await database.run(`RELEASE SAVEPOINT ${CHECKPOINT}`);
     return { present };
   } catch (error) {
