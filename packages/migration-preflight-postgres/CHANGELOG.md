@@ -1,5 +1,17 @@
 # @migration-preflight/postgres
 
+## 0.4.3
+
+### Fixes
+
+- The README diagram is now a tall one you can read on a phone without zooming. (https://github.com/arnaud-zg/migration-preflight/pull/60)
+
+- The READMEs lead with one full example: a test that catches a required column blocked by existing users, and the migration rewritten to pass. (https://github.com/arnaud-zg/migration-preflight/pull/62)
+
+- Ship with shiplane 0.6.0-rc.16. (https://github.com/arnaud-zg/migration-preflight/pull/59)
+- Updated dependencies [[`d54bbd3`](https://github.com/arnaud-zg/migration-preflight/commit/d54bbd3816e719785eb24a64abb67e92b35d46a2), [`9dc9245`](https://github.com/arnaud-zg/migration-preflight/commit/9dc92457c7edb19bba5e071c73147e07f9743bc4), [`f16aa15`](https://github.com/arnaud-zg/migration-preflight/commit/f16aa150d3c262dad27bce008df8ef50a846c85d), [`6305d84`](https://github.com/arnaud-zg/migration-preflight/commit/6305d845c2fb86c09cb5a92b1a4320bf2a1e73b5)]:
+  - migration-preflight@0.4.3
+
 ## 0.4.2
 
 ### Patch Changes

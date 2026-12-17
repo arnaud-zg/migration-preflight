@@ -1,5 +1,17 @@
 # migration-preflight
 
+## 0.4.3
+
+### Fixes
+
+- A seeded row is no longer reported as gone when the database writes its key in another form: an uppercase `uuid`, a `numeric(10, 2)`, a `char(n)` or a timestamp on Postgres. (https://github.com/arnaud-zg/migration-preflight/pull/64)
+
+- The README diagram is now a tall one you can read on a phone without zooming. (https://github.com/arnaud-zg/migration-preflight/pull/60)
+
+- The READMEs lead with one full example: a test that catches a required column blocked by existing users, and the migration rewritten to pass. (https://github.com/arnaud-zg/migration-preflight/pull/62)
+
+- Ship with shiplane 0.6.0-rc.16. (https://github.com/arnaud-zg/migration-preflight/pull/59)
+
 ## 0.4.2
 
 ### Patch Changes
