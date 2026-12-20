@@ -196,7 +196,7 @@ importers:
         specifier: ^0.5.4
         version: 0.5.5
       migration-preflight:
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../migration-preflight
     devDependencies:
       '@arnaud-zg/configs':
@@ -227,7 +227,7 @@ importers:
   packages/migration-preflight-sqlite:
     dependencies:
       migration-preflight:
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../migration-preflight
     devDependencies:
       '@arnaud-zg/configs':

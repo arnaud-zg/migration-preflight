@@ -48,7 +48,7 @@
   },
   "prettier": "@arnaud-zg/configs/prettier",
   "dependencies": {
-    "migration-preflight": "workspace:*"
+    "migration-preflight": "workspace:^"
   },
   "devDependencies": {
     "@arnaud-zg/configs": "catalog:",
