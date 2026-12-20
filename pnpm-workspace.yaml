@@ -34,3 +34,10 @@ catalogs:
 onlyBuiltDependencies:
   - better-sqlite3
   - lefthook
+
+# A hijacked release is usually caught within hours: wait a day (in minutes) before installing one.
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - "@arnaud-zg/configs"
+  - shiplane
+  - "@shiplane/*"
