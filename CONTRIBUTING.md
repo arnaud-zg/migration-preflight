@@ -9,7 +9,7 @@ package. One sentence is enough to start; a failing migration helps but is optio
 
 ## Create a pull request
 
-You need Node 22 or later, pnpm 10.10 or later, and the [GitHub CLI](https://cli.github.com) (or
+You need Node 22 or later, pnpm 12.30 or later, and the [GitHub CLI](https://cli.github.com) (or
 fork and open the pull request on github.com). For a large change, open an issue first.
 
 **1. Fork, clone and install**
