@@ -1,5 +1,13 @@
 # @migration-preflight/sqlite
 
+## 0.4.4
+
+### Fixes
+
+- The adapters accept later patches of `migration-preflight`, not only the exact version they shipped with. (https://github.com/arnaud-zg/migration-preflight/pull/67)
+- Updated dependencies []:
+  - migration-preflight@0.4.4
+
 ## 0.4.3
 
 ### Fixes
