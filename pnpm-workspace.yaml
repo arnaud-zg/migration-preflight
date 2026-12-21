@@ -31,9 +31,9 @@ catalogs:
   node:
     "@types/node": ^22.20.5
 
-onlyBuiltDependencies:
-  - better-sqlite3
-  - lefthook
+allowBuilds:
+  better-sqlite3: true
+  lefthook: true
 
 # A hijacked release is usually caught within hours: wait a day (in minutes) before installing one.
 minimumReleaseAge: 1440
