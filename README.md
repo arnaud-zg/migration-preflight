@@ -16,20 +16,31 @@
 
 <!-- Badges -->
 
-<a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-<a href="https://pnpm.io/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/Powered%20by-pnpm%20workspaces-F69220?logo=pnpm&logoColor=white" alt="Powered by pnpm workspaces"></a>
+<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+<img src="https://img.shields.io/badge/Powered%20by-pnpm%20workspaces-F69220?logo=pnpm&logoColor=white" alt="Powered by pnpm workspaces">
+<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
 <img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
-<a href="https://www.typescriptlang.org/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript"></a>
-<a href="https://nodejs.org" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22"></a>
-<img src="https://img.shields.io/badge/core-zero%20deps-brightgreen" alt="Zero runtime deps in the core">
-<br/>
-<a href="https://www.npmjs.com/package/migration-preflight" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/v/migration-preflight.svg?label=migration-preflight" alt="migration-preflight npm version"></a>
-<a href="https://www.npmjs.com/package/@migration-preflight/sqlite" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/v/@migration-preflight/sqlite.svg?label=sqlite" alt="sqlite npm version"></a>
-<a href="https://www.npmjs.com/package/@migration-preflight/postgres" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/v/@migration-preflight/postgres.svg?label=postgres" alt="postgres npm version"></a>
-<br/>
-<a href="https://npm-stat.com/charts.html?package=migration-preflight" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/dm/migration-preflight.svg?label=migration-preflight" alt="migration-preflight npm downloads"></a>
-<a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fsqlite" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/dm/@migration-preflight/sqlite.svg?label=sqlite" alt="sqlite npm downloads"></a>
-<a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fpostgres" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/dm/@migration-preflight/postgres.svg?label=postgres" alt="postgres npm downloads"></a>
+<img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22">
+
+<table>
+<tr><th>Library</th><th>Version</th><th>Downloads</th><th>Maturity</th></tr>
+<tr>
+<td><a href="./packages/migration-preflight/README.md"><code>migration-preflight</code></a></td>
+<td><a href="https://www.npmjs.com/package/migration-preflight"><img src="https://img.shields.io/npm/v/migration-preflight.svg?label=npm" alt="migration-preflight npm version"></a></td>
+<td><a href="https://npm-stat.com/charts.html?package=migration-preflight"><img src="https://img.shields.io/npm/dm/migration-preflight.svg?label=downloads" alt="migration-preflight npm downloads"></a></td>
+<td rowspan="3"><a href="https://github.com/arnaud-zg/migration-preflight/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/migration-preflight/main/.maturity-score/migration-preflight.svg" alt="migration-preflight maturity"></a></td>
+</tr>
+<tr>
+<td><a href="./packages/migration-preflight-sqlite/README.md"><code>@migration-preflight/sqlite</code></a></td>
+<td><a href="https://www.npmjs.com/package/@migration-preflight/sqlite"><img src="https://img.shields.io/npm/v/@migration-preflight/sqlite.svg?label=npm" alt="@migration-preflight/sqlite npm version"></a></td>
+<td><a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fsqlite"><img src="https://img.shields.io/npm/dm/@migration-preflight/sqlite.svg?label=downloads" alt="@migration-preflight/sqlite npm downloads"></a></td>
+</tr>
+<tr>
+<td><a href="./packages/migration-preflight-postgres/README.md"><code>@migration-preflight/postgres</code></a></td>
+<td><a href="https://www.npmjs.com/package/@migration-preflight/postgres"><img src="https://img.shields.io/npm/v/@migration-preflight/postgres.svg?label=npm" alt="@migration-preflight/postgres npm version"></a></td>
+<td><a href="https://npm-stat.com/charts.html?package=%40migration-preflight%2Fpostgres"><img src="https://img.shields.io/npm/dm/@migration-preflight/postgres.svg?label=downloads" alt="@migration-preflight/postgres npm downloads"></a></td>
+</tr>
+</table>
 
 </div>
 
