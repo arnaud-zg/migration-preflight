@@ -1,5 +1,13 @@
 # @migration-preflight/sqlite
 
+## 0.4.6
+
+### Fixes
+
+- [`9f46a2f`](https://github.com/arnaud-zg/migration-preflight/commit/9f46a2f0de56d1fe61e26e3b34fb8c4cadcd9af3) - Improve validation of auto-release configuration.
+- Updated dependencies [[`9f46a2f`](https://github.com/arnaud-zg/migration-preflight/commit/9f46a2f0de56d1fe61e26e3b34fb8c4cadcd9af3)]:
+  - migration-preflight@0.4.6
+
 ## 0.4.5
 
 ### Fixes
