@@ -50,7 +50,7 @@ jobs:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
       - name: ${{ inputs.dry-run && 'Only show what would ship' || 'Check, then ship' }} to ${{ inputs.destination }}
-        uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@427e5342f68ced4679449e547439445a45674e09 # shiplane@0.6.0-rc.36
+        uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@6f441d75c3da2bee750177d73d508654f437cb1a # shiplane@0.6.0-rc.45
         with:
           units: ${{ inputs.units }}
           destination: ${{ inputs.destination }}
