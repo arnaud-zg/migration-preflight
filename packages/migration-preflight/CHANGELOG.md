@@ -1,5 +1,11 @@
 # migration-preflight
 
+## 0.4.5
+
+### Fixes
+
+- The README shows how mature the package is, next to its version and downloads. (https://github.com/arnaud-zg/migration-preflight/pull/72)
+
 ## 0.4.4
 
 No changes in this release.

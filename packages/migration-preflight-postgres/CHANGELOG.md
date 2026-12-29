@@ -1,5 +1,13 @@
 # @migration-preflight/postgres
 
+## 0.4.5
+
+### Fixes
+
+- The README shows how mature the package is, next to its version and downloads. (https://github.com/arnaud-zg/migration-preflight/pull/72)
+- Updated dependencies [[`56da45e`](https://github.com/arnaud-zg/migration-preflight/commit/56da45e03bd9c35e0244e406ca668faf6a6ce8c8)]:
+  - migration-preflight@0.4.5
+
 ## 0.4.4
 
 ### Fixes
